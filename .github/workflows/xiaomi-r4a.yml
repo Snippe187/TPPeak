@@ -1,0 +1,47 @@
+name: xiaomi-r4a
+
+on:
+  push:
+    paths: ['xiaomi-r4a/**', '.github/workflows/xiaomi-r4a.yml']
+  pull_request:
+    paths: ['xiaomi-r4a/**', '.github/workflows/xiaomi-r4a.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ui:
+    name: Oberfläche
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node --test tests/ui.test.mjs
+        working-directory: xiaomi-r4a
+
+  backend:
+    name: Backend in OpenWrt
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: >
+          docker run --rm -v "$PWD/xiaomi-r4a:/src:ro"
+          ghcr.io/openwrt/rootfs:x86_64-25.12.6 /bin/sh /src/nas/test/backend-test.sh
+
+  # Baut nur, um Paketnamen und Größe zu prüfen. Das Image wird bewusst nicht hochgeladen.
+  image:
+    name: Image bauen (v1)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          mkdir out
+          docker run --rm --user 0:0 -e PROFILE=xiaomi_mi-router-4a-gigabit \
+            -v "$PWD/xiaomi-r4a:/src:ro" -v "$PWD/out:/out" \
+            ghcr.io/openwrt/imagebuilder:ramips-mt7621-v25.12.6 /bin/sh /src/nas/build/run-build.sh

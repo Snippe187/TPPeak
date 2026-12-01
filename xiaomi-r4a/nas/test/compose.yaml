@@ -5,6 +5,8 @@ services:
     image: ghcr.io/openwrt/rootfs:x86_64-25.12.6
     container_name: tppeak-test
     command: ["/bin/sh", "-c", "/bin/sh /src/nas/test/backend-test.sh 2>&1 | tee /out/test.log"]
+    environment:
+      TPPEAK_HTTP: "1"
     volumes:
       - ../../:/src:ro
       - ../out:/out

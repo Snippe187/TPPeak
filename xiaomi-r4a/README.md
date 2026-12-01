@@ -52,7 +52,8 @@ Adresse: <http://127.0.0.1:8087>
 ## Bauen
 `build/build.sh` nutzt den OpenWrt ImageBuilder (Linux/WSL). Noch nie ausgeführt.
 Vorgesehen ist OpenWrt 25.12.6 (am 2026-12-01 aktuell laut downloads.openwrt.org). Beide Profile sind in
-dessen `profiles.json` vorhanden. Ohne eigenen Linux-Rechner: [auf einem NAS mit Docker](nas/README.md).
+dessen `profiles.json` vorhanden. GitHub Actions (`.github/workflows/xiaomi-r4a.yml`) testet das Backend und baut das Image probeweise,
+ohne es zu veröffentlichen.
 Die zusätzlichen Paketnamen sind noch nicht durch einen Build bestätigt.
 
 ## Installieren
@@ -70,4 +71,4 @@ sofort in einem vertrauenswürdigen Netz abschließen.
 - [Module nachrüsten](docs/MODULE.md)
 - [Flash-Grenze](docs/FLASH-GRENZE.md)
 - [Sicherheit](docs/SICHERHEIT.md)
-- [Testen und Bauen auf dem NAS](nas/README.md)
+- [Docker auf einem NAS](nas/README.md) (auf dem getesteten Gerät nicht funktionsfähig)

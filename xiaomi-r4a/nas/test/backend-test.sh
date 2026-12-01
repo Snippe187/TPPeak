@@ -18,11 +18,13 @@ echo "== Pakete installieren"
 mkdir -p /var/lock /var/run/ubus /tmp
 packages=$(grep -v '^#' /src/build/packages.txt | tr '\n' ' ')
 echo "Kernel des Docker-Hosts: $(uname -r)"
-# Auf einem Synology-Host scheiterte HTTPS im Container mit "Critical entropy source failure".
-# Deshalb hier HTTP. apk prüft weiterhin die Signaturen (nie --allow-untrusted verwenden).
-for list in /etc/apk/repositories /etc/apk/repositories.d/*.list; do
-	[ -f "$list" ] && sed -i 's#https://#http://#g' "$list"
-done
+# Nur für Hosts, auf denen HTTPS im Container scheitert (alter NAS-Kernel).
+# apk prüft weiterhin die Signaturen (nie --allow-untrusted verwenden).
+if [ "${TPPEAK_HTTP:-0}" = 1 ]; then
+	for list in /etc/apk/repositories /etc/apk/repositories.d/*.list; do
+		[ -f "$list" ] && sed -i 's#https://#http://#g' "$list"
+	done
+fi
 apk update && apk add $packages || { echo "FEHL  Paketinstallation"; echo "ERGEBNIS: abgebrochen"; exit 1; }
 
 echo "== TPPeak-Dateien und Beispielkonfiguration"
@@ -57,9 +59,24 @@ echo '4102444800 00:00:5e:00:53:01 192.168.1.10 beispiel-laptop *' > /tmp/dhcp.l
 passwd -d root >/dev/null 2>&1
 
 echo "== Dienste starten"
-ubusd & sleep 1
-rpcd & sleep 2
-uhttpd -f -p 127.0.0.1:8080 -h /www/tppeak -u /ubus & sleep 2
+# Wartet bis zu 60 s; bricht mit Diagnose ab, statt lauter Folgefehler zu melden.
+wait_for() { # beschreibung befehl
+	n=0
+	until eval "$2" >/dev/null 2>&1; do
+		n=$((n + 1))
+		if [ "$n" -ge 60 ]; then
+			echo "FEHL  $1 nicht bereit"; ps; ls -l /var/run/ubus; cat /tmp/*.service.log
+			echo "ERGEBNIS: abgebrochen"; exit 1
+		fi
+		sleep 1
+	done
+}
+ubusd >/tmp/ubusd.service.log 2>&1 &
+wait_for "ubusd" "ubus list"
+rpcd >/tmp/rpcd.service.log 2>&1 &
+wait_for "rpcd" "ubus list session"
+uhttpd -f -p 127.0.0.1:8080 -h /www/tppeak -u /ubus >/tmp/uhttpd.service.log 2>&1 &
+wait_for "uhttpd" "uclient-fetch -q -O /dev/null http://127.0.0.1:8080/index.html"
 
 NONE=00000000000000000000000000000000
 SID=$NONE
@@ -104,4 +121,7 @@ expect "LAN wieder fest" "$(uci -q get network.lan.proto)" 'static'
 case " $(uci -q get network.@device[0].ports) " in *" wan "*) fail "WAN-Port aus der Bridge" "noch enthalten" ;; *) pass "WAN-Port aus der Bridge" ;; esac
 
 echo
-if [ "$FAILED" -eq 0 ]; then echo "ERGEBNIS: alle Prüfungen bestanden"; else echo "ERGEBNIS: $FAILED Prüfung(en) fehlgeschlagen"; fi
+if [ "$FAILED" -eq 0 ]; then echo "ERGEBNIS: alle Prüfungen bestanden"; exit 0; fi
+echo "== Dienstprotokolle"; cat /tmp/*.service.log; logread 2>/dev/null | tail -n 40
+echo "ERGEBNIS: $FAILED Prüfung(en) fehlgeschlagen"
+exit 1

@@ -24,4 +24,5 @@ if ls /out/image/*sysupgrade.bin >/dev/null 2>&1; then
 	echo "ERGEBNIS: Image gebaut. NICHT flashen."
 else
 	echo "ERGEBNIS: kein Sysupgrade-Image entstanden"
+	exit 1
 fi

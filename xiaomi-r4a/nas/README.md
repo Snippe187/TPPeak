@@ -1,7 +1,11 @@
 # Testen und Bauen auf einem NAS mit Docker
 
 Geschrieben für ein Synology mit x86_64-Prozessor und Container Manager (DSM 7.2).
-**Noch nie ausgeführt** (Stand 2026-12-01): Fehler im ersten Lauf sind möglich.
+> **Funktioniert auf dem getesteten NAS nicht** (2026-12-01, Synology DS216+II, Kernel 3.10.108):
+> HTTPS scheiterte im Container mit „Critical entropy source failure“. Über HTTP ließen sich die
+> Pakete sehr langsam installieren, danach war `ubus` nicht erreichbar (Ursache nicht geklärt).
+> Der Image-Bau wurde dort nie versucht. Maßgeblich ist jetzt GitHub Actions
+> (`.github/workflows/xiaomi-r4a.yml`), das dieselben Skripte nutzt.
 
 ## Downloads
 | Schritt | Quelle | Größe |
