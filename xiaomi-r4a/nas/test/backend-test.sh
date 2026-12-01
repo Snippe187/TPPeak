@@ -86,7 +86,8 @@ rpc() { # objekt methode json-argumente
 		http://127.0.0.1:8080/ubus 2>&1
 }
 login() { SID=$NONE; r=$(rpc session login "{\"username\":\"root\",\"password\":\"$1\"}"); SID=$(echo "$r" | jsonfilter -e '@.result[1].ubus_rpc_session' 2>/dev/null); [ -n "$SID" ] || { SID=$NONE; return 1; }; }
-setup_args() { echo "{\"mode\":\"$1\",\"hostname\":\"tppeak\",\"country\":\"DE\",\"ssid\":\"Beispielnetz\",\"wifi_key\":\"$WIFI\",\"admin_password\":\"$2\"}"; }
+# printf statt echo: JSON-Escapes wie \n müssen unverändert beim Backend ankommen
+setup_args() { printf '{"mode":"%s","hostname":"tppeak","country":"DE","ssid":"Beispielnetz","wifi_key":"%s","admin_password":"%s"}\n' "$1" "$WIFI" "$2"; }
 
 echo "== Prüfungen"
 expect "ubus-Objekte registriert" "$(ubus list 2>&1)" "tppeak.devices"
@@ -97,6 +98,9 @@ expect "Einrichtung ohne Anmeldung gesperrt" "$(rpc tppeak setup_apply "$(setup_
 if login ''; then pass "Anmeldung vor der Einrichtung"; else fail "Anmeldung vor der Einrichtung" "keine Sitzung"; fi
 expect "gleiches Admin- und WLAN-Passwort abgelehnt" "$(rpc tppeak setup_apply "$(setup_args ap $WIFI)")" 'invalid'
 expect "ungültiger Modus abgelehnt" "$(rpc tppeak setup_apply "$(setup_args x $ADMIN1)")" 'invalid'
+expect "Zeilenumbruch im Passwort abgelehnt" "$(rpc tppeak setup_apply "$(setup_args ap 'abcdefghij\nklmnop')")" 'invalid'
+expect "Nullbyte im Passwort abgelehnt" "$(rpc tppeak setup_apply "$(setup_args ap 'abcdefghij\u0000klmnop')")" 'invalid'
+expect "noch nichts gespeichert" "$(uci -q get tppeak.main.configured)" '0'
 expect "Einrichtung (Access Point)" "$(rpc tppeak setup_apply "$(setup_args ap $ADMIN1)")" '"ok":true'
 expect "Betriebsart gespeichert" "$(uci -q get tppeak.main.mode)" 'ap'
 expect "WAN-Port in der Bridge" "$(uci -q get network.@device[0].ports)" 'wan'
@@ -105,11 +109,14 @@ expect "WLAN-Name gesetzt (Radio 2)" "$(uci -q get wireless.default_radio1.ssid)
 expect "zweite Einrichtung abgelehnt" "$(rpc tppeak setup_apply "$(setup_args ap $ADMIN1)")" 'configured'
 
 if login ''; then fail "leeres Passwort danach gesperrt" "Anmeldung gelang"; else pass "leeres Passwort danach gesperrt"; fi
+if login 'ganz-falsches-passwort'; then fail "falsches Passwort gesperrt" "Anmeldung gelang"; else pass "falsches Passwort gesperrt"; fi
 if login "$ADMIN1"; then pass "Anmeldung mit Admin-Passwort"; else fail "Anmeldung mit Admin-Passwort" "keine Sitzung"; fi
 
 expect "Geräteliste" "$(rpc tppeak.devices list '{}')" 'beispiel-laptop'
 expect "Gerät speichern" "$(rpc tppeak.devices set '{"mac":"00:00:5e:00:53:01","alias":"Beispiel","category":"computer","policy":"allow"}')" '"ok":true'
 expect "Name bleibt erhalten" "$(rpc tppeak.devices list '{}')" '"alias":"Beispiel"'
+expect "Name mit Umlaut" "$(rpc tppeak.devices set '{"mac":"00:00:5e:00:53:01","alias":"Büro","category":"computer","policy":"allow"}')" '"ok":true'
+expect "Steuerzeichen im Namen abgelehnt" "$(rpc tppeak.devices set '{"mac":"00:00:5e:00:53:01","alias":"a\tb","category":"none","policy":"none"}')" 'invalid'
 expect "ungültige MAC abgelehnt" "$(rpc tppeak.devices set '{"mac":"x","alias":"","category":"none","policy":"none"}')" 'invalid'
 
 expect "Passwortwechsel: falsches altes" "$(rpc tppeak set_admin_password '{"old":"falsch-falsch","new":"container-test-admin-9"}')" 'auth'

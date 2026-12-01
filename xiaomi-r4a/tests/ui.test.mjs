@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
+import { execFileSync } from 'node:child_process';
 import modules from '../files/www/tppeak/js/modules/registry.js';
 import core from '../files/www/tppeak/js/i18n/core.js';
 import wizard from '../files/www/tppeak/js/setup/wizard.js';
@@ -23,6 +24,12 @@ test('jeder Modulordner ist registriert, Anforderungen 3-19 sind abgedeckt', () 
     .filter((e) => e.isDirectory()).map((e) => e.name).sort());
   const reqs = new Set(modules.map((m) => m.req));
   for (let n = 3; n <= 19; n++) assert.ok(reqs.has(n), `Anforderung ${n} fehlt`);
+});
+
+test('nichts unter files/ wird durch .gitignore verschluckt', () => {
+  const ignored = execFileSync('git', ['ls-files', '--others', '--ignored', '--exclude-standard', '--', 'files'],
+    { cwd: fileURLToPath(new URL('..', import.meta.url)), encoding: 'utf8' });
+  assert.equal(ignored.trim(), '');
 });
 
 test('kein innerHTML und Verwandte (fremde Gerätenamen)', () => {

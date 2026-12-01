@@ -5,7 +5,9 @@ bin/
 out/
 node_modules/
 # Niemals einchecken: Sicherungen und lokale Konfiguration mit Zugangsdaten
-backup*/
+# nur auf oberster Ebene und direkt im Geräteordner, sonst träfe es das UI-Modul "backup"
+/backup*/
+/*/backup*/
 *.backup
 *.key
 *.pem

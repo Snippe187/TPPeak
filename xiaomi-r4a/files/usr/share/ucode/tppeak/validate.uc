@@ -1,6 +1,9 @@
 // Eingabeprüfung. Alles aus dem Browser gilt als nicht vertrauenswürdig.
 function text(v, min, max) {
-	return type(v) == 'string' && length(v) >= min && length(v) <= max && !match(v, /[\x00-\x1f\x7f]/);
+	// \x00 ist in ucode-Mustern ungültig, daher [:cntrl:]. Das Nullbyte kann den Mustervergleich
+	// beenden und wird deshalb getrennt geprüft.
+	return type(v) == 'string' && length(v) >= min && length(v) <= max &&
+	       index(v, chr(0)) == -1 && !match(v, /[[:cntrl:]]/);
 }
 
 export function ssid(v) { return text(v, 1, 32); };
