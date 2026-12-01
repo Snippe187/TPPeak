@@ -173,6 +173,12 @@ Alles wird aus den Einstellungen in `tppeak.wireguard` und `tppeak.peer_<n>` erz
 - Der Client wird auf `Adresse/32` begrenzt; höchstens 10 Clients. Das VPN-Netz `10.200.200.0/24` darf nicht mit dem
   LAN kollidieren.
 - **Voraussetzungen von außen:** erreichbarer UDP-Port (hinter einem weiteren Router Portweiterleitung dorthin),
-  feste Adresse oder DynDNS-Name. Kein QR-Code.
+  feste Adresse oder DynDNS-Name.
+- **QR-Code:** entsteht im Browser (`js/core/qr.js`) mit der eingebundenen, unveränderten Bibliothek
+  `qrcode-generator` 1.4.4 (MIT, 56 694 Bytes, Prüfsumme in `js/vendor/qrcode-generator/NOTICE.md`; ein Test
+  schlägt an, wenn die Datei verändert wird). Sie wird erst auf der WireGuard-Seite nachgeladen und liefert nur das
+  Punktmuster; gezeichnet wird als SVG. Stufe M, sonst L; passt der Text nicht, bleibt Datei/Text. Der Code enthält den
+  privaten Client-Schlüssel und wird wie die Konfiguration nur einmal angezeigt. Die Struktur ist getestet
+  (Suchmuster, Zeitmuster, Größe), **ein Scan mit einem echten Gerät steht noch aus.**
 - **Am Gerät zu prüfen:** ob die Schnittstelle startet und Clients sich verbinden (Kernelmodul), Routing und
   Firewall-Zone, DNS für VPN-Clients, Verhalten hinter einem zweiten Router (doppeltes NAT).

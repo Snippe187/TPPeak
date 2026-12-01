@@ -38,7 +38,7 @@ Zähler des WAN-Ports bei Hardware-Offloading stimmen.
 | 5 | `guest` | Gastnetz | gebaut, Router- und AP-Modus, nur IPv4; nur im Container getestet |
 | 6 | `devices` | Geräteliste: Name, Kategorie, Blacklist/Whitelist, Verlauf | gebaut; im Container getestet |
 | 7 | `leases` | Feste IP-Zuweisungen (Liste startet leer) | gebaut, nur Router-Modus; nur im Container getestet |
-| 8 | `wireguard` | Fernzugriff: VPN-Server, Clients mit auf dem Gerät erzeugten Schlüsseln, Konfiguration einmalig angezeigt (kein QR-Code) | gebaut, nur Router-Modus; im Container getestet; QR-Code in Arbeit |
+| 8 | `wireguard` | Fernzugriff: VPN-Server, Clients mit auf dem Gerät erzeugten Schlüsseln, Konfiguration einmalig angezeigt mit QR-Code (Bibliothek eingebunden) | gebaut, nur Router-Modus; Backend im Container getestet; QR-Code noch nicht mit einem Handy gescannt |
 | 9 | `qos` | Priorisierung: Bandbreite begrenzen, gleichmäßig verteilen, Geräte beim Hochladen bevorzugen | gebaut, nur Router-Modus; im Container getestet; Anwendungsprofile fehlen |
 | 10 | `adblock` | Werbe-/Tracker-Blocker (DNS, Hosts-Listen, Ausnahmen) | gebaut; im Container getestet; wirkt nur bei Geräten mit diesem Gerät als DNS-Server |
 | 11 | `parental` | Kindersicherung: Profile, Internet-Pause nach Zeitplan und von Hand, Webseiten-/Kategorie-Sperren, Erwachsenenfilter über Familien-DNS | gebaut, nur Router-Modus; im Container getestet |

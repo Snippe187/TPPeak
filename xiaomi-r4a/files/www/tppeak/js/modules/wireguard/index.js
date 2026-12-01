@@ -2,6 +2,7 @@
 import { h } from '../../core/dom.js';
 import { t, getLang } from '../../core/i18n.js';
 import { errorText } from '../../core/errors.js';
+import { loadLibrary, buildMatrix, qrSvg } from '../../core/qr.js';
 
 const ENDPOINT_HOST = /^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$/;
 const ENDPOINT_V6 = /^[0-9a-fA-F:]+:[0-9a-fA-F:]*$/;
@@ -35,7 +36,8 @@ const mod = {
       err_endpoint: 'Bitte eine gültige Adresse eintragen (Name oder IP, ohne Leerzeichen).', err_port: 'Port von 1 bis 65535.', err_name: 'Bitte einen Namen eintragen (höchstens 32 Zeichen).',
       err_subnet: 'Nicht möglich: Dein Heimnetz nutzt denselben Adressbereich wie das VPN-Netz (10.200.200.x).',
       need_enable: 'Schalte zuerst den Fernzugriff ein.', max: 'Es sind höchstens {n} Clients möglich.',
-      qr: 'Einen QR-Code zum Scannen gibt es noch nicht.',
+      qr_title: 'QR-Code zum Scannen', qr_hint: 'In der WireGuard-App: „+“ und „QR-Code scannen“. Der Code enthält den privaten Schlüssel des Clients: scanne ihn nur mit dem eigenen Gerät und lass niemanden mitlesen.',
+      qr_too_long: 'Die Konfiguration ist zu lang für einen QR-Code. Nutze die Datei oder den Text.', qr_failed: 'Der QR-Code konnte nicht erzeugt werden. Nutze die Datei oder den Text.',
     },
     en: {
       title: 'Remote access (WireGuard)',
@@ -56,7 +58,8 @@ const mod = {
       err_endpoint: 'Please enter a valid address (name or IP, no spaces).', err_port: 'Port from 1 to 65535.', err_name: 'Please enter a name (at most 32 characters).',
       err_subnet: 'Not possible: your home network uses the same address range as the VPN network (10.200.200.x).',
       need_enable: 'Turn on remote access first.', max: 'At most {n} clients are possible.',
-      qr: 'There is no QR code to scan yet.',
+      qr_title: 'QR code to scan', qr_hint: 'In the WireGuard app: “+” and “Scan QR code”. The code contains the client’s private key: scan it only with your own device and do not let anyone watch.',
+      qr_too_long: 'The configuration is too long for a QR code. Use the file or the text.', qr_failed: 'The QR code could not be created. Use the file or the text.',
     },
   },
   async render(root, { api }) {
@@ -98,8 +101,17 @@ const mod = {
     const configBox = h('div');
     const showConfig = (name, text) => {
       const area = h('textarea', { readOnly: true, rows: 12, spellcheck: false, value: text });
+      // Der QR-Code entsteht im Browser; die Bibliothek wird erst jetzt nachgeladen
+      const qrBox = h('div', { class: 'qr' });
+      loadLibrary()
+        .then((lib) => {
+          const picture = qrSvg(buildMatrix(lib, text));
+          qrBox.replaceChildren(picture ?? h('p', { class: 'hint' }, t('wireguard.qr_too_long')));
+        })
+        .catch(() => qrBox.replaceChildren(h('p', { class: 'hint' }, t('wireguard.qr_failed'))));
       configBox.replaceChildren(h('section', { class: 'tile warn' },
-        h('h3', {}, t('wireguard.config_title', { name })), h('p', {}, t('wireguard.config_note')), area,
+        h('h3', {}, t('wireguard.config_title', { name })), h('p', {}, t('wireguard.config_note')),
+        h('h4', {}, t('wireguard.qr_title')), qrBox, h('p', { class: 'hint' }, t('wireguard.qr_hint')), area,
         h('div', { class: 'row' },
           h('button', {
             type: 'button',
@@ -114,7 +126,7 @@ const mod = {
             onclick: async () => { try { await navigator.clipboard.writeText(text); message.textContent = t('wireguard.copied'); } catch { area.select(); } },
           }, t('wireguard.copy')),
           h('button', { type: 'button', onclick: () => configBox.replaceChildren() }, t('wireguard.close'))),
-        h('p', { class: 'hint' }, t('wireguard.qr'))));
+      ));
       configBox.scrollIntoView?.({ block: 'nearest' });
     };
 

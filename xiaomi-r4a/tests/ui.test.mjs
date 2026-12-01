@@ -5,6 +5,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import modules from '../files/www/tppeak/js/modules/registry.js';
 import core from '../files/www/tppeak/js/i18n/core.js';
 import wizard from '../files/www/tppeak/js/setup/wizard.js';
@@ -15,6 +16,7 @@ import { timeline } from '../files/www/tppeak/js/core/presence.js';
 import { encodeWindow, decodeWindow } from '../files/www/tppeak/js/core/schedule.js';
 import { validIpv4, validMac } from '../files/www/tppeak/js/core/validate.js';
 import { groupOf, groupDevices, layout } from '../files/www/tppeak/js/core/netmap.js';
+import { buildMatrix } from '../files/www/tppeak/js/core/qr.js';
 import { inspectBackup } from '../files/www/tppeak/js/core/backupfile.js';
 
 const www = fileURLToPath(new URL('../files/www/tppeak', import.meta.url));
@@ -147,4 +149,32 @@ test('Netzwerkkarte: Gruppen und Layout', () => {
     }
   }
   assert.deepEqual(layout([], 800).groups, []);
+});
+
+test('QR-Code: eingebundene Bibliothek ist unverändert und die Matrix ist stimmig', () => {
+  const file = fileURLToPath(new URL('../files/www/tppeak/js/vendor/qrcode-generator/qrcode.js', import.meta.url));
+  const source = readFileSync(file);
+  assert.equal(createHash('sha256').update(source).digest('hex'), '18ae399f81182bc9de916e9c77b195df20cc58d6f2d55a62b085a299f1bf1780');
+  const mod = { exports: {} };
+  new Function('module', 'exports', source.toString('utf8'))(mod, mod.exports);
+  const qrcode = mod.exports;
+
+  const config = ['[Interface]', 'PrivateKey = ' + 'A'.repeat(43) + '=', 'Address = 10.200.200.2/32', 'DNS = 192.168.1.1', '', '[Peer]',
+    'PublicKey = ' + 'B'.repeat(43) + '=', 'PresharedKey = ' + 'C'.repeat(43) + '=', 'Endpoint = mein-heimnetz.example.org:51820',
+    'AllowedIPs = 0.0.0.0/0, ::/0', 'PersistentKeepalive = 25', ''].join('\n');
+  const m = buildMatrix(qrcode, config);
+  assert.ok(m, 'passt in einen QR-Code');
+  assert.equal((m.size - 17) % 4, 0, 'Größe = 17 + 4 * Version');
+  assert.ok(m.size <= 177);
+  const finder = (r0, c0) => {
+    for (let r = 0; r < 7; r++) for (let c = 0; c < 7; c++) {
+      const edge = r === 0 || r === 6 || c === 0 || c === 6;
+      const core = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+      assert.equal(m.dark(r0 + r, c0 + c), edge || core, `Suchmuster ${r0},${c0} Punkt ${r},${c}`);
+    }
+  };
+  finder(0, 0); finder(0, m.size - 7); finder(m.size - 7, 0);
+  // Zeitmuster: abwechselnd dunkel/hell zwischen den Suchmustern
+  for (let i = 8; i < m.size - 8; i++) { assert.equal(m.dark(6, i), i % 2 === 0); assert.equal(m.dark(i, 6), i % 2 === 0); }
+  assert.equal(buildMatrix(qrcode, 'x'.repeat(5000)), null, 'zu lange Texte werden abgelehnt');
 });

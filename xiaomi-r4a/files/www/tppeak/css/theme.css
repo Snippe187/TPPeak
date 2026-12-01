@@ -150,3 +150,5 @@ label.day input{min-height:0;accent-color:var(--orange)}
 .notice::before{content:"!";display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--yellow);color:#121829;font-weight:700;font-size:.8rem}
 .notice:hover,.notice:focus-visible{outline:0;box-shadow:0 0 0 3px rgba(255,138,92,.28)}
 .devices textarea{width:100%;font-family:ui-monospace,Consolas,monospace;font-size:.85rem}
+/* QR-Code */
+.qr svg{display:block;max-width:100%;height:auto;border-radius:8px;margin:8px 0}
