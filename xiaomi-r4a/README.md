@@ -44,7 +44,7 @@ Zähler des WAN-Ports bei Hardware-Offloading stimmen.
 | 11 | `parental` | Kindersicherung | geplant |
 | 12 | `netmap` | Netzwerkkarte | gebaut (SVG, aktualisiert alle 5 s); im Container getestet |
 | 13 | `schedules` | Zeitpläne | geplant |
-| 14 | `security` | Sicherheits-Hinweise | geplant |
+| 14 | `security` | Hinweise bei unbekannten Geräten und vielen SSH-Fehl-Anmeldungen, Symbol in der Kopfzeile | gebaut; Backend noch nicht getestet; Fehl-Logins der Weboberfläche werden nicht erfasst |
 | 15 | `speedtest` | Speedtest mit Verlauf | geplant |
 | 16 | `backup` | Sicherung, wöchentlich, auch SMB | Grundgerüst (manuell; wöchentlich, SMB, Verschlüsselung fehlen) |
 | 17 | `mesh` | Mesh / Roaming (Gruppe per Kabel, 802.11r/k/v, usteer) | gebaut, im Container getestet; kein Funk-Mesh; nicht mit zwei echten Geräten erprobt |

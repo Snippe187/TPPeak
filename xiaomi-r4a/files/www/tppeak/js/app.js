@@ -17,14 +17,41 @@ const app = document.getElementById('app');
 let info = null;
 let renderRun = 0;
 let cleanup = null;
+// Hinweise in der Kopfzeile (Sicherheit; später auch Updates). Werte bleiben zwischen den Seiten erhalten.
+const notices = { security: null };
+
+function noticeLinks() {
+  const links = [];
+  if (notices.security) {
+    const { unknown, failed } = notices.security;
+    const parts = [];
+    if (unknown) parts.push(t('security.notice_unknown', { n: unknown }));
+    if (failed) parts.push(t('security.notice_failed', { n: failed }));
+    links.push(h('a', { class: 'notice', href: '#/security', title: parts.join(' · ') }, parts.join(' · ')));
+  }
+  return links;
+}
+
+async function pollNotices() {
+  if (!api.isLoggedIn() || document.hidden) return;
+  try {
+    const s = await api.call('tppeak.security', 'get');
+    notices.security = s.alert
+      ? { unknown: s.unknown.length, failed: s.failed.supported && s.failed.count >= s.threshold ? s.failed.count : 0 }
+      : null;
+  } catch (e) {
+    if (e.code === 'auth') notices.security = null;
+    return;
+  }
+  document.getElementById('header-notices')?.replaceChildren(...noticeLinks());
+}
 
 function header(...extra) {
   return h('header', {},
     h('a', { href: '#/home', class: 'home-link', title: t('home.title') },
       h('img', { src: 'img/logo.svg', alt: '' }),
       h('span', { class: 'brand' }, 'TPPeak')),
-    // Platz für den Update-Hinweis (Modul "update")
-    h('span', { id: 'header-notices' }),
+    h('span', { id: 'header-notices' }, noticeLinks()),
     h('select', {
       'aria-label': t('core.language'),
       onchange: (e) => { setLang(e.target.value); render(); },
@@ -87,6 +114,7 @@ async function render() {
     const done = await current.render(body, { api, info });
     if (run === renderRun) cleanup = typeof done === 'function' ? done : null;
     else done?.();
+    pollNotices();
   } catch (e) {
     if (run !== renderRun) return;
     if (e.code === 'auth') { api.logout(); render(); return; }
@@ -95,4 +123,5 @@ async function render() {
 }
 
 addEventListener('hashchange', render);
-render();
+setInterval(pollNotices, 60000);
+render().then(pollNotices);

@@ -5,7 +5,7 @@
 	},
 	"tppeak": {
 		"description": "TPPeak Verwaltung",
-		"read": { "ubus": { "tppeak": [ "info" ], "tppeak.devices": [ "list", "history" ], "tppeak.radios": [ "get" ], "tppeak.guest": [ "get" ], "tppeak.leases": [ "list" ], "tppeak.mesh": [ "get" ], "tppeak.qos": [ "get" ], "tppeak.status": [ "get" ] } },
-		"write": { "ubus": { "tppeak": [ "setup_apply", "set_mode", "set_admin_password" ], "tppeak.devices": [ "set", "set_allowlist", "sample" ], "tppeak.radios": [ "set", "set_schedule", "set_timezone", "tick" ], "tppeak.guest": [ "set" ], "tppeak.leases": [ "set", "delete" ], "tppeak.qos": [ "set", "set_priority" ], "tppeak.mesh": [ "set_roaming", "set_usteer", "export_group", "import_group" ], "tppeak.backup": [ "create", "restore" ] } }
+		"read": { "ubus": { "tppeak": [ "info" ], "tppeak.devices": [ "list", "history" ], "tppeak.radios": [ "get" ], "tppeak.guest": [ "get" ], "tppeak.leases": [ "list" ], "tppeak.mesh": [ "get" ], "tppeak.qos": [ "get" ], "tppeak.security": [ "get" ], "tppeak.status": [ "get" ] } },
+		"write": { "ubus": { "tppeak": [ "setup_apply", "set_mode", "set_admin_password" ], "tppeak.devices": [ "set", "set_allowlist", "sample" ], "tppeak.radios": [ "set", "set_schedule", "set_timezone", "tick" ], "tppeak.guest": [ "set" ], "tppeak.leases": [ "set", "delete" ], "tppeak.qos": [ "set", "set_priority" ], "tppeak.security": [ "set", "acknowledge", "acknowledge_all" ], "tppeak.mesh": [ "set_roaming", "set_usteer", "export_group", "import_group" ], "tppeak.backup": [ "create", "restore" ] } }
 	}
 }

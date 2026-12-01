@@ -110,3 +110,11 @@ Markierungen werden ignoriert (`squash_ingress`), und die Pakete sind vor einer 
 - **Am Gerät zu prüfen:** Optionsnamen von sqm (`qdisc_really_really_advanced`, `iqdisc_opts`, `eqdisc_opts`),
   ob der Dienst startet, ob die Markierung in cake ankommt, höchste mögliche Rate auf dem MT7621 (nicht
   gemessen), Zusammenspiel mit Hardware-Offloading.
+
+## Sicherheits-Hinweise
+`tppeak.security` meldet (1) Geräte, die weder beim Einschalten da waren noch bestätigt oder in der Geräteliste
+bearbeitet wurden (Liste `known` in `tppeak.security`, Gastgeräte zählen nicht) und (2) fehlgeschlagene
+SSH-Anmeldungen aus dem Systemprotokoll (`logread`, dropbear). Die Oberfläche fragt einmal pro Minute und zeigt
+bei einem Hinweis ein gelbes Symbol in der Kopfzeile. Die Geräteerkennung liegt gemeinsam in `tppeak.devicescan`.
+Grenzen: Fehl-Anmeldungen an der Weboberfläche protokolliert rpcd nicht (kein Schutz vor Raten dort); das
+Systemprotokoll ist klein und nach einem Neustart leer; wechselnde MAC-Adressen erscheinen als neue Geräte.

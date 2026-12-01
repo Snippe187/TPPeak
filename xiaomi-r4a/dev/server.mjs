@@ -20,6 +20,7 @@ const devices = [
   { mac: '00:00:5e:00:53:08', ip: '192.168.3.101', hostname: 'gast-handy', online: true, link: '2g', guest: true, category: 'phone', policy: 'none', alias: '' },
 ];
 let allowOnly = false;
+const security = { enabled: false, threshold: 5, known: ['00:00:5e:00:53:01', '00:00:5e:00:53:03'] };
 const qos = { enabled: false, down: 0, up: 0, installed: true, priorities: [] };
 const mesh = { roaming: { r: false, k: false, v: false, domain: '' }, usteer: { installed: true, enabled: false, min_snr: 0 } };
 const leases = [];
@@ -130,6 +131,14 @@ function rpc([session, object, method, args]) {
     if (args.priority !== 'none') qos.priorities.push({ mac: args.mac, priority: args.priority });
     return [0, { ok: true }];
   }
+  if (object === 'tppeak.security' && method === 'get') {
+    const unknown = security.enabled ? devices.filter((d) => !d.guest && !security.known.includes(d.mac)).map((d) => ({ mac: d.mac, ip: d.ip, hostname: d.hostname, online: d.online, first_seen: Math.floor(Date.now() / 1000) - 5400 })) : [];
+    const failed = { supported: true, count: 7, recent: [{ time: 'Tue Dec  1 10:12:41 2026', ip: '192.0.2.44' }, { time: 'Tue Dec  1 10:12:39 2026', ip: '192.0.2.44' }, { time: 'Tue Dec  1 09:58:02 2026', ip: '198.51.100.7' }] };
+    return [0, { enabled: security.enabled, threshold: security.threshold, unknown, failed, alert: security.enabled && (unknown.length > 0 || failed.count >= security.threshold) }];
+  }
+  if (object === 'tppeak.security' && method === 'set') { Object.assign(security, { enabled: args.enabled, threshold: args.threshold }); return [0, { ok: true }]; }
+  if (object === 'tppeak.security' && method === 'acknowledge') { security.known.push(args.mac); return [0, { ok: true }]; }
+  if (object === 'tppeak.security' && method === 'acknowledge_all') { for (const d of devices) if (!d.guest && !security.known.includes(d.mac)) security.known.push(d.mac); return [0, { ok: true }]; }
   return [3];
 }
 

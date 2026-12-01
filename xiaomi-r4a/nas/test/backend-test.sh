@@ -453,6 +453,55 @@ expect "Markierungen im AP-Modus entfernt" "$(uci show firewall | grep -c tppeak
 rpc tppeak.qos set_priority "$(prio $Q2 none)" >/dev/null
 rpc tppeak.qos set "$(qosset false 50 10)" >/dev/null
 
+echo "== Sicherheit"
+secset() { printf '{"enabled":%s,"threshold":%s}\n' "$1" "$2"; }
+lease_line() { printf '4102444800 %s %s %s *\n' "$1" "$2" "$3" >> /tmp/dhcp.leases; }
+N1='00:00:5e:00:53:51'; N2='00:00:5e:00:53:52'; N3='00:00:5e:00:53:53'; N4='00:00:5e:00:53:54'
+keep=$SID; SID=$NONE
+expect "Sicherheit ohne Anmeldung gesperrt" "$(rpc tppeak.security get '{}')" '-32002'
+SID=$keep
+expect "anfangs ausgeschaltet, nichts gemeldet" "$(rpc tppeak.security get '{}')" '"enabled":false'
+expect "ungültige Schwelle abgelehnt (0)" "$(rpc tppeak.security set "$(secset true 0)")" 'invalid'
+expect "ungültige Schwelle abgelehnt (zu hoch)" "$(rpc tppeak.security set "$(secset true 500)")" 'invalid'
+expect "Hinweise einschalten" "$(rpc tppeak.security set "$(secset true 3)")" '"ok":true'
+expect "vorhandene Geräte gelten als bekannt" "$(rpc tppeak.security get '{}' | jsonfilter -e '@.result[1].unknown[*]' | wc -l)" '0'
+expect "kein Alarm ohne Anlass" "$(rpc tppeak.security get '{}')" '"alert":false'
+lease_line $N1 192.168.1.77 neues-geraet
+expect "neues Gerät wird gemeldet" "$(rpc tppeak.security get '{}')" "$N1"
+expect "Alarm bei neuem Gerät" "$(rpc tppeak.security get '{}')" '"alert":true'
+lease_line $N2 192.168.3.150 gast-neu
+expect "Gastgeräte zählen nicht als unbekannt" "$(rpc tppeak.security get '{}')" '"alert":true'
+case "$(rpc tppeak.security get '{}')" in *"$N2"*) fail "Gastgerät nicht in der Liste" "enthalten" ;; *) pass "Gastgerät nicht in der Liste" ;; esac
+expect "ungültige MAC abgelehnt" "$(rpc tppeak.security acknowledge '{"mac":"x"}')" 'invalid'
+expect "Gerät bestätigen" "$(rpc tppeak.security acknowledge "{\"mac\":\"$N1\"}")" '"ok":true'
+expect "als bekannt gespeichert" "$(uci -q get tppeak.security.known | grep -c "$N1")" '1'
+expect "kein Alarm mehr" "$(rpc tppeak.security get '{}')" '"alert":false'
+expect "doppeltes Bestätigen ändert nichts" "$(rpc tppeak.security acknowledge "{\"mac\":\"$N1\"}" >/dev/null; uci show tppeak.security.known | grep -o "$N1" | wc -l)" '1'
+lease_line $N3 192.168.1.78 neu-drei
+lease_line $N4 192.168.1.79 neu-vier
+expect "zwei neue Geräte" "$(rpc tppeak.security get '{}' | grep -o 'neu-[dv]' | sort -u | wc -l)" '2'
+expect "Bearbeiten in der Geräteliste macht ein Gerät bekannt" "$(rpc tppeak.devices set "{\"mac\":\"$N3\",\"alias\":\"Drei\",\"category\":\"none\",\"policy\":\"none\"}"; rpc tppeak.security get '{}' | grep -c 'neu-drei')" '0'
+expect "Alle bestätigen" "$(rpc tppeak.security acknowledge_all '{}')" '"ok":true'
+expect "danach nichts unbekannt" "$(rpc tppeak.security get '{}')" '"alert":false'
+expect "ohne Systemprotokoll: nicht unterstützt" "$(rpc tppeak.security get '{}')" '"supported":false'
+
+cat > /sbin/logread <<'EOF'
+#!/bin/sh
+printf '%s\n' \
+ "Tue Dec  1 10:12:41 2026 auth.warn dropbear[1234]: Bad password attempt for 'root' from 192.0.2.44:51234" \
+ "Tue Dec  1 10:12:43 2026 auth.warn dropbear[1235]: Bad password attempt for 'root' from 192.0.2.44:51236" \
+ "Tue Dec  1 10:13:01 2026 auth.warn dropbear[1236]: Login attempt for nonexistent user from 198.51.100.7:4444" \
+ "Tue Dec  1 10:14:00 2026 daemon.info something[1]: nicht relevant from 1.2.3.4:5"
+EOF
+chmod 755 /sbin/logread
+expect "Fehl-Anmeldungen gezählt" "$(rpc tppeak.security get '{}')" '"count":3'
+expect "Adresse des Angreifers erfasst" "$(rpc tppeak.security get '{}')" '"ip":"198.51.100.7"'
+expect "Alarm ab der Schwelle" "$(rpc tppeak.security get '{}')" '"alert":true'
+expect "Schwelle höher: kein Alarm" "$(rpc tppeak.security set "$(secset true 10)" >/dev/null; rpc tppeak.security get '{}')" '"alert":false'
+expect "ausschalten" "$(rpc tppeak.security set "$(secset false 10)")" '"ok":true'
+expect "ausgeschaltet: kein Alarm trotz Anlass" "$(rpc tppeak.security get '{}')" '"alert":false'
+rm -f /sbin/logread
+
 echo "== Startseite"
 keep=$SID; SID=$NONE
 expect "Status ohne Anmeldung gesperrt" "$(rpc tppeak.status get '{}')" '-32002'
