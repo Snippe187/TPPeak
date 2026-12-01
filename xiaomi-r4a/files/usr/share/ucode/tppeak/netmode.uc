@@ -4,6 +4,7 @@
 import * as guestnet from 'tppeak.guestnet';
 import * as enforce from 'tppeak.enforce';
 import * as qos from 'tppeak.qos';
+import * as wireguard from 'tppeak.wireguard';
 
 const ROUTER_SERVICES = [ 'dnsmasq', 'odhcpd', 'firewall' ];
 
@@ -51,6 +52,7 @@ export function apply(uci, mode) {
 	uci.set('tppeak', 'main', 'mode', mode);
 	enforce.apply(uci);
 	qos.apply(uci);
+	wireguard.apply(uci);
 	return true;
 };
 

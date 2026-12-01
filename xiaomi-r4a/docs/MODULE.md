@@ -22,7 +22,7 @@ Regeln: DOM nur über `h()`, jeder Text in DE und EN, keine externen Ressourcen.
 | 2 | `backup`, dann `update` | manuelle Sicherung gebaut; offen: wöchentlich, SMB, Verschlüsselung |
 | 3 | — | `devices`, `netmap` und `security` gebaut; gemeinsame Erkennung in `tppeak.devicescan` |
 | 4 | `schedules` (Übersicht) | `parental` gebaut; Whitelist/Blacklist-Durchsetzung steht in `devices` |
-| 5 | `wireguard` | vor allem Router-Modus (`leases`, `qos` und `adblock` sind gebaut) |
+| 5 | — | `leases`, `qos`, `adblock` und `wireguard` sind gebaut |
 | 6 | `peers`, `speedtest` | `peers` braucht ein zweites TPPeak-Gerät zum Testen; `mesh` ist vorbereitet |
 
 ## Entwurfsnotizen

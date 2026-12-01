@@ -158,3 +158,21 @@ Pausen-Zeitfenstern. Nur im Router-Modus.
   ändern Domains); eigenes DNS, DNS-over-HTTPS, VPN und wechselnde MAC-Adressen umgehen die Sperre.
 - **Am Gerät zu prüfen:** ob dnsmasq die Mengen füllt (Name, Familie, Reihenfolge beim Start), ob die Regeln
   greifen, Verhalten beim Neuladen der Firewall, Sommerzeit-Wechsel.
+
+## Fernzugriff (WireGuard)
+Das Gerät ist VPN-Server (nur Router-Modus). Schnittstelle `wg_tppeak` (`10.200.200.1/24`), Gegenstellen als
+`wireguard_wg_tppeak`-Abschnitte, Firewall-Zone `vpn` mit Freigabe ins LAN und einer Regel für den UDP-Port aus dem WAN.
+Alles wird aus den Einstellungen in `tppeak.wireguard` und `tppeak.peer_<n>` erzeugt (`wireguard.uc`, `apply`).
+- **Schlüssel entstehen auf dem Gerät** (`wg genkey`, `wg genpsk`; der öffentliche Schlüssel über eine nur für root
+  lesbare Datei, nie über die Kommandozeile). Der private Schlüssel eines Clients steht nur einmal in der angezeigten
+  Konfiguration und wird **nicht gespeichert**. Gespeichert sind der private Schlüssel des Servers sowie je Client
+  öffentlicher Schlüssel und PSK; sie sind Teil einer Sicherung.
+- Standard: Clients erreichen das Heimnetz und per DNS das Gerät, **nicht** dessen Verwaltung (Schalter „Verwaltung
+  über VPN“). Ein Weg ins Internet über das Heimnetz (`vpn → wan`) besteht nur, wenn ein Client mit vollständigem
+  Tunnel (`0.0.0.0/0, ::/0`) existiert.
+- Der Client wird auf `Adresse/32` begrenzt; höchstens 10 Clients. Das VPN-Netz `10.200.200.0/24` darf nicht mit dem
+  LAN kollidieren.
+- **Voraussetzungen von außen:** erreichbarer UDP-Port (hinter einem weiteren Router Portweiterleitung dorthin),
+  feste Adresse oder DynDNS-Name. Kein QR-Code.
+- **Am Gerät zu prüfen:** ob die Schnittstelle startet und Clients sich verbinden (Kernelmodul), Routing und
+  Firewall-Zone, DNS für VPN-Clients, Verhalten hinter einem zweiten Router (doppeltes NAT).

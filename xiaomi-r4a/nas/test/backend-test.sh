@@ -453,6 +453,92 @@ expect "Markierungen im AP-Modus entfernt" "$(uci show firewall | grep -c tppeak
 rpc tppeak.qos set_priority "$(prio $Q2 none)" >/dev/null
 rpc tppeak.qos set "$(qosset false 50 10)" >/dev/null
 
+echo "== WireGuard"
+wgset() { printf '{"enabled":%s,"port":%s,"endpoint":"%s","mgmt":%s}\n' "$1" "$2" "$3" "$4"; }
+keep=$SID; SID=$NONE
+expect "WireGuard ohne Anmeldung gesperrt" "$(rpc tppeak.wireguard get '{}')" '-32002'
+SID=$keep
+expect "AP-Modus: Einschalten nicht möglich" "$(rpc tppeak.wireguard set "$(wgset true 51820 vpn.example.org false)")" 'router_only'
+expect "AP-Modus wird gemeldet" "$(rpc tppeak.wireguard get '{}')" '"mode":"ap"'
+rpc tppeak set_mode '{"mode":"router"}' >/dev/null
+expect "wireguard-tools installiert" "$(rpc tppeak.wireguard get '{}')" '"installed":true'
+expect "ungültiger Port abgelehnt (0)" "$(rpc tppeak.wireguard set "$(wgset true 0 vpn.example.org false)")" 'invalid'
+expect "ungültiger Port abgelehnt (zu hoch)" "$(rpc tppeak.wireguard set "$(wgset true 70000 vpn.example.org false)")" 'invalid'
+expect "Adresse mit Leerzeichen abgelehnt" "$(rpc tppeak.wireguard set "$(wgset true 51820 'a b.example' false)")" 'invalid'
+expect "Adresse mit Sonderzeichen abgelehnt" "$(rpc tppeak.wireguard set "$(wgset true 51820 'a;reboot' false)")" 'invalid'
+expect "ohne Adresse abgelehnt" "$(rpc tppeak.wireguard set "$(wgset true 51820 '' false)")" 'invalid'
+expect "nichts gespeichert" "$(uci -q get tppeak.wireguard.enabled || echo leer)" 'leer'
+expect "Fernzugriff einschalten" "$(rpc tppeak.wireguard set "$(wgset true 51820 vpn.example.org false)")" '"ok":true'
+expect "Server-Schlüssel erzeugt" "$(uci -q get tppeak.wireguard.private_key | grep -cE '^[A-Za-z0-9+/]{43}=$')" '1'
+expect "Schnittstelle als WireGuard" "$(uci -q get network.wg_tppeak.proto)" 'wireguard'
+expect "Port der Schnittstelle" "$(uci -q get network.wg_tppeak.listen_port)" '51820'
+expect "VPN-Adresse" "$(uci -q get network.wg_tppeak.addresses)" '10.200.200.1/24'
+expect "Zone vpn" "$(uci -q get firewall.tppeak_wg_zone.name)" 'vpn'
+expect "ohne Verwaltung: Zugriff aufs Gerät gesperrt" "$(uci -q get firewall.tppeak_wg_zone.input)" 'REJECT'
+expect "DNS bleibt erlaubt" "$(uci -q get firewall.tppeak_wg_dns.dest_port)" '53'
+expect "Port von außen offen (UDP)" "$(uci -q get firewall.tppeak_wg_port.dest_port; uci -q get firewall.tppeak_wg_port.proto)" 'udp'
+expect "VPN darf ins Heimnetz" "$(uci -q get firewall.tppeak_wg_to_lan.dest)" 'lan'
+expect "kein Weg ins Internet ohne Client dafür" "$(uci -q get firewall.tppeak_wg_to_wan || echo keiner)" 'keiner'
+get_wg="$(rpc tppeak.wireguard get '{}')"
+expect "öffentlicher Schlüssel wird gemeldet" "$(echo "$get_wg" | jsonfilter -e '@.result[1].public_key' | grep -cE '^[A-Za-z0-9+/]{43}=$')" '1'
+case "$get_wg" in *"$(uci -q get tppeak.wireguard.private_key)"*) fail "privater Schlüssel nicht in der Antwort" "enthalten" ;; *) pass "privater Schlüssel nicht in der Antwort" ;; esac
+expect "öffentlicher Schlüssel passt zum privaten" "$(uci -q get tppeak.wireguard.private_key | wg pubkey)" "$(echo "$get_wg" | jsonfilter -e '@.result[1].public_key')"
+
+expect "leerer Client-Name abgelehnt" "$(rpc tppeak.wireguard add_peer '{"name":"","full":false}')" 'invalid'
+rpc tppeak.wireguard add_peer '{"name":"Handy","full":false}' > /tmp/peer1.json
+expect "Client erstellt" "$(jsonfilter -i /tmp/peer1.json -e '@.result[1].id')" 'peer_1'
+jsonfilter -i /tmp/peer1.json -e '@.result[1].config' > /tmp/client1.conf
+expect "Konfiguration: Adresse" "$(cat /tmp/client1.conf)" 'Address = 10.200.200.2/32'
+expect "Konfiguration: Gegenstelle mit Port" "$(cat /tmp/client1.conf)" 'Endpoint = vpn.example.org:51820'
+expect "Konfiguration: nur Heimnetz und VPN" "$(cat /tmp/client1.conf)" 'AllowedIPs = 192.168.1.0/24, 10.200.200.0/24'
+expect "Konfiguration: DNS ist das Gerät" "$(cat /tmp/client1.conf)" 'DNS = 192.168.1.1'
+CPRIV=$(sed -n 's/^PrivateKey = //p' /tmp/client1.conf)
+expect "Client-Schlüssel gültig" "$(echo "$CPRIV" | grep -cE '^[A-Za-z0-9+/]{43}=$')" '1'
+expect "Server kennt den öffentlichen Client-Schlüssel" "$(uci -q get network.tppeak_wg_peer_1.public_key)" "$(echo "$CPRIV" | wg pubkey)"
+expect "Server und Client teilen den PSK" "$(uci -q get network.tppeak_wg_peer_1.preshared_key)" "$(sed -n 's/^PresharedKey = //p' /tmp/client1.conf)"
+expect "Server-Schlüssel in der Konfiguration" "$(sed -n 's/^PublicKey = //p' /tmp/client1.conf)" "$(uci -q get tppeak.wireguard.private_key | wg pubkey)"
+expect "Gegenstelle erlaubt nur ihre Adresse" "$(uci -q get network.tppeak_wg_peer_1.allowed_ips)" '10.200.200.2/32'
+expect "privater Client-Schlüssel wird nicht gespeichert" "$(uci show tppeak network firewall | grep -cF "$CPRIV")" '0'
+rpc tppeak.wireguard add_peer '{"name":"Laptop","full":true}' > /tmp/peer2.json
+expect "zweiter Client bekommt die nächste Adresse" "$(jsonfilter -i /tmp/peer2.json -e '@.result[1].config')" 'Address = 10.200.200.3/32'
+expect "Vollständiger Tunnel in der Konfiguration" "$(jsonfilter -i /tmp/peer2.json -e '@.result[1].config')" 'AllowedIPs = 0.0.0.0/0, ::/0'
+expect "Weg ins Internet erlaubt" "$(uci -q get firewall.tppeak_wg_to_wan.dest)" 'wan'
+expect "zwei Clients gemeldet" "$(rpc tppeak.wireguard get '{}' | grep -o '"name"' | wc -l)" '2'
+uci set firewall.@zone[0].device='br-lan'
+uci set firewall.@zone[1].device='wan'
+uci set firewall.tppeak_wg_zone.device='wg_tppeak'
+ruleset=$(fw4 print 2>/dev/null)
+uci revert firewall
+expect "fw4: Port von außen" "$ruleset" 'TPPeak-WireGuard'
+expect "fw4: UDP-Port" "$ruleset" 'udp dport 51820'
+echo "$ruleset" | grep -E 'TPPeak-WireGuard' | head -3 | sed 's/^[[:space:]]*/      Regel: /'
+expect "unbekannten Client löschen abgelehnt" "$(rpc tppeak.wireguard remove_peer '{"id":"peer_9"}')" 'invalid'
+expect "fremden Abschnitt löschen abgelehnt" "$(rpc tppeak.wireguard remove_peer '{"id":"main"}')" 'invalid'
+expect "Client löschen" "$(rpc tppeak.wireguard remove_peer '{"id":"peer_2"}')" '"ok":true'
+expect "Gegenstelle entfernt" "$(uci -q get network.tppeak_wg_peer_2 || echo weg)" 'weg'
+expect "Weg ins Internet wieder zu" "$(uci -q get firewall.tppeak_wg_to_wan || echo keiner)" 'keiner'
+expect "freie Adresse wird wiederverwendet" "$(rpc tppeak.wireguard add_peer '{"name":"Tablet","full":false}' | jsonfilter -e '@.result[1].config')" 'Address = 10.200.200.3/32'
+expect "Verwaltung über VPN erlauben" "$(rpc tppeak.wireguard set "$(wgset true 51821 vpn.example.org true)")" '"ok":true'
+expect "Zone akzeptiert Zugriff aufs Gerät" "$(uci -q get firewall.tppeak_wg_zone.input)" 'ACCEPT'
+expect "neuer Port" "$(uci -q get network.wg_tppeak.listen_port)" '51821'
+expect "dann ist die DNS-Sonderregel überflüssig" "$(uci -q get firewall.tppeak_wg_dns || echo keine)" 'keine'
+KEY1=$(uci -q get tppeak.wireguard.private_key)
+expect "Ausschalten" "$(rpc tppeak.wireguard set "$(wgset false 51821 vpn.example.org false)")" '"ok":true'
+expect "Schnittstelle entfernt" "$(uci -q get network.wg_tppeak || echo weg)" 'weg'
+expect "Gegenstellen aus dem Netzwerk entfernt" "$(uci show network | grep -c tppeak_wg_)" '0'
+expect "Firewall-Teile entfernt" "$(uci show firewall | grep -c tppeak_wg_)" '0'
+expect "Clients bleiben gespeichert" "$(uci show tppeak | grep -c '=wgpeer')" '2'
+expect "Server-Schlüssel bleibt gleich" "$(uci -q get tppeak.wireguard.private_key)" "$KEY1"
+rpc tppeak.wireguard set "$(wgset true 51820 vpn.example.org false)" >/dev/null
+expect "Wiedereinschalten stellt die Clients wieder her" "$(uci show network | grep -c 'wireguard_wg_tppeak')" '2'
+expect "Wechsel auf AP entfernt das VPN" "$(rpc tppeak set_mode '{"mode":"ap"}'; uci show network | grep -c tppeak_wg_)" '0'
+expect "Einstellungen bleiben dabei erhalten" "$(uci -q get tppeak.wireguard.enabled)" '1'
+rpc tppeak.wireguard remove_peer '{"id":"peer_1"}' >/dev/null
+rpc tppeak.wireguard remove_peer '{"id":"peer_2"}' >/dev/null
+rpc tppeak set_mode '{"mode":"router"}' >/dev/null
+rpc tppeak.wireguard set "$(wgset false 51820 vpn.example.org false)" >/dev/null
+rpc tppeak set_mode '{"mode":"ap"}' >/dev/null
+
 echo "== Kindersicherung"
 prof() { printf '{"id":"%s","name":"%s","enabled":%s,"macs":[%s],"categories":[%s],"domains":[%s],"pause":[%s]}\n' "$1" "$2" "$3" "$4" "$5" "$6" "$7"; }
 K1='00:00:5e:00:53:61'; K2='00:00:5e:00:53:62'

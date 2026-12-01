@@ -14,6 +14,8 @@ wpad-mbedtls
 usteer
 # Priorisierung: cake-Warteschlange (zieht tc, kmod-sched-cake und kmod-ifb nach)
 sqm-scripts
+# Fernzugriff: WireGuard (zieht kmod-wireguard nach)
+wireguard-tools
 # Kindersicherung: dnsmasq-full (nftset) ersetzt dnsmasq
 -dnsmasq
 dnsmasq-full

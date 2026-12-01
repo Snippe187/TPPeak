@@ -20,6 +20,7 @@ const devices = [
   { mac: '00:00:5e:00:53:08', ip: '192.168.3.101', hostname: 'gast-handy', online: true, link: '2g', guest: true, category: 'phone', policy: 'none', alias: '' },
 ];
 let allowOnly = false;
+const wg = { enabled: false, port: 51820, endpoint: '', mgmt: false, peers: [] };
 const parental = { profiles: [] };
 const CATEGORIES = { social: ['facebook.com', 'instagram.com', 'tiktok.com', 'snapchat.com'], video: ['youtube.com', 'netflix.com', 'twitch.tv'], games: ['steampowered.com', 'roblox.com'], chat: ['discord.com', 'whatsapp.com'] };
 const adblock = { enabled: false, sources: [], own: [], allow: [], count: 0, updated: 0, error: null, running: false };
@@ -167,6 +168,22 @@ function rpc([session, object, method, args]) {
   }
   if (object === 'tppeak.parental' && method === 'delete_profile') { parental.profiles = parental.profiles.filter((p) => p.id !== args.id); return [0, { ok: true }]; }
   if (object === 'tppeak.parental' && method === 'set_pause') { const p = parental.profiles.find((x) => x.id === args.id); if (p) p.manual = args.paused; return [0, { ok: true }]; }
+  if (object === 'tppeak.wireguard' && method === 'get') {
+    return [0, { mode: info.mode, installed: true, enabled: wg.enabled, port: wg.port, endpoint: wg.endpoint, mgmt: wg.mgmt, public_key: wg.enabled ? 'AbCdEfGhIjKlMnOpQrStUvWxYz0123456789AbCdEfG=' : '', lan: '192.168.1.0/24', subnet: '10.200.200.0/24', max_peers: 10,
+      peers: wg.peers.map((p, i) => ({ ...p, handshake: i === 0 ? Math.floor(Date.now() / 1000) - 90 : 0, rx: i === 0 ? 3400000 : 0, tx: i === 0 ? 910000 : 0 })) }];
+  }
+  if (object === 'tppeak.wireguard' && method === 'set') {
+    if (args.enabled && info.mode !== 'router') return [0, { error: 'router_only' }];
+    Object.assign(wg, { enabled: args.enabled, port: args.port, endpoint: args.endpoint, mgmt: args.mgmt });
+    return [0, { ok: true }];
+  }
+  if (object === 'tppeak.wireguard' && method === 'add_peer') {
+    const id = `peer_${wg.peers.length + 1}`; const ip = `10.200.200.${wg.peers.length + 2}`;
+    wg.peers.push({ id, name: args.name, ip, full: args.full, public_key: 'x' });
+    // Erfundene Schlüssel: nur zur Ansicht
+    return [0, { ok: true, id, config: ['[Interface]', 'PrivateKey = BEISPIEL-NICHT-ECHT-0000000000000000000000000=', `Address = ${ip}/32`, 'DNS = 192.168.1.1', '', '[Peer]', 'PublicKey = AbCdEfGhIjKlMnOpQrStUvWxYz0123456789AbCdEfG=', 'PresharedKey = BEISPIEL-NICHT-ECHT-1111111111111111111111111=', `Endpoint = ${wg.endpoint}:${wg.port}`, `AllowedIPs = ${args.full ? '0.0.0.0/0, ::/0' : '192.168.1.0/24, 10.200.200.0/24'}`, 'PersistentKeepalive = 25', ''].join('\n') }];
+  }
+  if (object === 'tppeak.wireguard' && method === 'remove_peer') { wg.peers = wg.peers.filter((p) => p.id !== args.id); return [0, { ok: true }]; }
   return [3];
 }
 
