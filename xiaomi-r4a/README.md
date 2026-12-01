@@ -45,7 +45,7 @@ Zähler des WAN-Ports bei Hardware-Offloading stimmen.
 | 12 | `netmap` | Netzwerkkarte | gebaut (SVG, aktualisiert alle 5 s); im Container getestet |
 | 13 | `schedules` | Zeitpläne | Baustein gebaut und in `radios` und `parental` genutzt; Übersichtsseite (nur Anzeige) gebaut, Backend im Container getestet |
 | 14 | `security` | Hinweise bei unbekannten Geräten und vielen SSH-Fehl-Anmeldungen, Symbol in der Kopfzeile | gebaut; im Container getestet; Fehl-Logins der Weboberfläche werden nicht erfasst |
-| 15 | `speedtest` | Speedtest mit Verlauf | geplant |
+| 15 | `speedtest` | Speedtest mit Verlauf | gebaut; Rechnung und Ablauf im Container getestet, echte Messung nur am Router prüfbar |
 | 16 | `backup` | Sicherung, wöchentlich, auch SMB | Grundgerüst (manuell; wöchentlich, SMB, Verschlüsselung fehlen) |
 | 17 | `mesh` | Mesh / Roaming (Gruppe per Kabel, 802.11r/k/v, usteer) | gebaut, im Container getestet; kein Funk-Mesh; nicht mit zwei echten Geräten erprobt |
 | 18 | `peers` | TPPeak-Geräte im Netzwerk | geplant |

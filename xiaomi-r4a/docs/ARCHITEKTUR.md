@@ -182,3 +182,14 @@ Alles wird aus den Einstellungen in `tppeak.wireguard` und `tppeak.peer_<n>` erz
   (Suchmuster, Zeitmuster, Größe), **ein Scan mit einem echten Gerät steht noch aus.**
 - **Am Gerät zu prüfen:** ob die Schnittstelle startet und Clients sich verbinden (Kernelmodul), Routing und
   Firewall-Zone, DNS für VPN-Clients, Verhalten hinter einem zweiten Router (doppeltes NAT).
+
+
+## Speedtest
+
+Ein Knopfdruck startet `/usr/libexec/tppeak/speedtest.uc` als eigenen Hintergrundprozess (nicht in rpcd, der Test dauert
+etwa eine halbe Minute). Ablauf: Antwortzeit per `ping` zu 1.1.1.1, dann Download und Upload je mit einer kleinen Probe
+(2 MB / 1 MB) und einer Hauptmessung, die auf etwa 8 Sekunden ausgelegt ist (höchstens 100 MB Download, 20 MB Upload).
+Gegenstelle ist fest `speed.cloudflare.com` (nicht einstellbar, so gelangt keine freie Eingabe in den Aufruf); der Test
+startet nie von selbst. Ergebnisse (die letzten 10) liegen nur in `/tmp/tppeak/speedtest.json`, also im Arbeitsspeicher
+und nicht im Flash; sie gehen beim Neustart verloren. Die Upload-Datei entsteht in `/tmp` und wird danach gelöscht.
+Die Rechnung (Rate, Größenwahl, Ping-Auswertung, Verlauf) ist im Backend-Test geprüft, die Messung selbst nur am Router.
