@@ -193,3 +193,13 @@ Gegenstelle ist fest `speed.cloudflare.com` (nicht einstellbar, so gelangt keine
 startet nie von selbst. Ergebnisse (die letzten 10) liegen nur in `/tmp/tppeak/speedtest.json`, also im Arbeitsspeicher
 und nicht im Flash; sie gehen beim Neustart verloren. Die Upload-Datei entsteht in `/tmp` und wird danach gelöscht.
 Die Rechnung (Rate, Größenwahl, Ping-Auswertung, Verlauf) ist im Backend-Test geprüft, die Messung selbst nur am Router.
+
+## Sicherung (Verschlüsselung, Netzwerkziel, wöchentlich)
+`tppeak.backup` kennt `create` (mit optionalem Passwort: verschlüsselte Hülle statt Klartext), `restore` (mit `file_password`
+für verschlüsselte Dateien; falsches Passwort = Fehler `password`), `get`/`set` (Netzwerkziel) und `run` (sofort sichern).
+Das Sichern auf die Freigabe läuft als eigener Prozess (`/usr/libexec/tppeak/backup-run.uc now|scheduled`), nicht in rpcd:
+Sicherung erstellen, optional verschlüsseln, Freigabe einhängen, Datei schreiben, alte Dateien aufräumen, aushängen. Der Stand
+(`/tmp/tppeak/backup-status.json`) liegt im Arbeitsspeicher. Einstellungen stehen im uci-Abschnitt `tppeak.backup`
+(Server, Freigabe, Ordner, Benutzer, Version, Aufbewahrung, Schalter); die Passwörter liegen in zwei Dateien außerhalb von uci
+(siehe SICHERHEIT.md). Im Browser erkennt `core/backupfile.js` die verschlüsselte Hülle und fragt das Passwort ab, auch im
+Einrichtungsassistenten. Im Image: `openssl-util`, `kmod-fs-cifs`, `cifsmount`.

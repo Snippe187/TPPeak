@@ -9,6 +9,7 @@ import { errorText } from '../core/errors.js';
 const state = { step: 0, mode: 'ap', hostname: 'tppeak', country: 'DE', ssid: '', wifi_key: '', admin_password: '', admin_repeat: '' };
 // Gewählte Sicherungsdatei; getrennt von state, weil state komplett an setup_apply geht.
 let backup = null;
+let filePassword = '';
 
 const strings = {
   de: {
@@ -19,6 +20,8 @@ const strings = {
     mode_restore: 'Sicherung einspielen', mode_restore_desc: 'Einstellungen aus einer eigenen TPPeak-Sicherung übernehmen.',
     backup_file: 'Sicherungsdatei', backup_loaded: 'Geladen: Sicherung vom {date}, Betriebsart {mode}.',
     backup_note: 'Das Admin-Passwort steckt nicht in der Sicherung und wird hier neu vergeben. Nur eigene Sicherungen verwenden.',
+    backup_encrypted: 'Verschlüsselte Sicherung. Gib das Passwort ein, mit dem sie erstellt wurde.', file_password: 'Passwort der Sicherung',
+    err_file_password: 'Das Passwort der Sicherung stimmt nicht, oder die Datei ist beschädigt.', restore_warning: 'Danach startet das Gerät mit den Einstellungen aus der Sicherung neu. Die Adresse kann sich ändern.',
     stored_hostname: '‹gespeicherter-Gerätename›',
     err_backup: 'Bitte eine gültige TPPeak-Sicherung wählen.',
     err_rejected: 'Abgelehnt: Datei ungültig, oder das Admin-Passwort gleicht einem WLAN-Passwort aus der Sicherung.',
@@ -42,6 +45,8 @@ const strings = {
     mode_restore: 'Restore backup', mode_restore_desc: 'Take over settings from your own TPPeak backup.',
     backup_file: 'Backup file', backup_loaded: 'Loaded: backup from {date}, mode {mode}.',
     backup_note: 'The admin password is not part of the backup and is set anew here. Only use your own backups.',
+    backup_encrypted: 'Encrypted backup. Enter the password it was created with.', file_password: 'Backup password',
+    err_file_password: 'The backup password is wrong, or the file is damaged.', restore_warning: 'Afterwards the device restarts with the settings from the backup. The address may change.',
     stored_hostname: '‹stored-device-name›',
     err_backup: 'Please choose a valid TPPeak backup.',
     err_rejected: 'Rejected: invalid file, or the admin password equals a Wi-Fi password in the backup.',
@@ -78,11 +83,14 @@ function render(root, ctx) {
       h('button', { class: 'primary' }, t('setup.next'))];
   } else if (state.mode === 'restore') {
     const info = h('p', { class: 'hint' });
+    const pwLabel = h('label', { hidden: !backup?.encrypted }, t('setup.file_password'),
+      h('input', { type: 'password', autocomplete: 'off', maxLength: 128, oninput: (e) => { filePassword = e.target.value; } }));
     const describe = () => {
-      info.textContent = backup ? t('setup.backup_loaded', {
+      pwLabel.hidden = !backup?.encrypted;
+      info.textContent = !backup ? '' : backup.encrypted ? t('setup.backup_encrypted') : t('setup.backup_loaded', {
         date: backup.created ? new Date(backup.created * 1000).toLocaleString() : '?',
         mode: t(`setup.mode_${backup.mode}`),
-      }) : '';
+      });
     };
     describe();
     content = [h('h2', {}, t('setup.mode_restore')), h('div', { class: 'tile' },
@@ -90,10 +98,13 @@ function render(root, ctx) {
         type: 'file', accept: '.json,application/json',
         onchange: async (e) => {
           backup = await readBackupFile(e.target.files[0]);
+          filePassword = '';
           error.textContent = backup ? '' : t('setup.err_backup');
           describe();
         },
-      })), info, h('p', { class: 'hint' }, t('setup.backup_note')),
+      })), info,
+      pwLabel,
+      h('p', { class: 'hint' }, t('setup.backup_note')),
       field('admin_password', 'admin', 'password'), field('admin_repeat', 'admin_repeat', 'password')),
     h('div', { class: 'row' }, back(0), h('button', { class: 'primary' }, t('setup.apply')))];
   } else if (state.step === 1) {
@@ -121,11 +132,13 @@ function render(root, ctx) {
       state.wifi_key = state.admin_password = state.admin_repeat = '';
       state.step = 0;
       backup = null;
+      filePassword = '';
       ctx.api.logout();
       ctx.onDone();
       root.replaceChildren(done);
     } catch (err) {
-      error.textContent = state.mode === 'restore' && err.code === 'invalid' ? t('setup.err_rejected') : errorText(err);
+      error.textContent = state.mode === 'restore' && err.code === 'password' ? t('setup.err_file_password')
+        : state.mode === 'restore' && err.code === 'invalid' ? t('setup.err_rejected') : errorText(err);
       if (button) button.disabled = false;
     }
   };
@@ -137,12 +150,13 @@ function render(root, ctx) {
       if (state.mode === 'restore') {
         const problem = !backup ? 'setup.err_backup'
           : !validAdminPassword(state.admin_password) ? 'setup.err_admin'
-            : state.admin_password !== state.admin_repeat ? 'setup.err_repeat' : null;
+            : backup.encrypted && !filePassword ? 'setup.err_file_password'
+              : state.admin_password !== state.admin_repeat ? 'setup.err_repeat' : null;
         if (problem) { error.textContent = t(problem); return undefined; }
         const { text, mode } = backup;
         return submit(e.submitter,
-          () => ctx.api.call('tppeak.backup', 'restore', { content: text, admin_password: state.admin_password }),
-          t(`setup.${mode}_warning`, { hostname: t('setup.stored_hostname') }));
+          () => ctx.api.call('tppeak.backup', 'restore', { content: text, admin_password: state.admin_password, file_password: filePassword }),
+          mode ? t(`setup.${mode}_warning`, { hostname: t('setup.stored_hostname') }) : t('setup.restore_warning'));
       }
       state.country = state.country.toUpperCase();
       const problem = checkSetup(state) ?? (state.admin_password !== state.admin_repeat ? 'setup.err_repeat' : null);

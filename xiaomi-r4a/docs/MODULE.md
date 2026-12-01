@@ -19,7 +19,7 @@ Regeln: DOM nur über `h()`, jeder Text in DE und EN, keine externen Ressourcen.
 | Schritt | Module | Hinweis |
 |---|---|---|
 | 1 | `radios`, `guest` | gebaut. Zeitfenster-Baustein `timewindow.uc` für `parental` wiederverwenden |
-| 2 | `backup`, dann `update` | manuelle Sicherung gebaut; offen: wöchentlich, SMB, Verschlüsselung |
+| 2 | `backup`, dann `update` | Sicherung gebaut (manuell, verschlüsselt, SMB, wöchentlich); `update` offen |
 | 3 | — | `devices`, `netmap` und `security` gebaut; gemeinsame Erkennung in `tppeak.devicescan` |
 | 4 | `schedules` (Übersicht) | `parental` gebaut; Whitelist/Blacklist-Durchsetzung steht in `devices` |
 | 5 | — | `leases`, `qos`, `adblock` und `wireguard` sind gebaut |

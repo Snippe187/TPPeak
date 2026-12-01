@@ -19,7 +19,7 @@ auch das beschreibbare Overlay.
 | qos | `sqm-scripts` (zieht `tc`, `kmod-sched-cake`, `kmod-ifb` nach) | im Image vorgesehen, Größe noch nicht gemessen; CPU-Last bei hohen Datenraten nicht gemessen |
 | adblock | kein Paket: eigene Umsetzung mit dnsmasq (`addnhosts`) | keine zusätzliche Imagegröße; RAM für die Liste: etwa 10 bis 15 MB bei 80 000 Domains (geschätzt, nicht gemessen) |
 | mesh | `usteer` (26 KiB), `wpad-mbedtls` (854 KiB statt 508 KiB für `wpad-basic-mbedtls`) | im Image, gebaut und gemessen (siehe Messwerte). `wpad-mesh-mbedtls` (756 KiB) nur für ein Funk-Mesh nötig |
-| backup (SMB) | CIFS-Kernelmodul oder `smbclient` | Samba-Werkzeuge können groß sein |
+| backup (SMB, Verschlüsselung) | `kmod-fs-cifs` (281 KB), `cifsmount` (13 KB) samt kleinen Abhängigkeiten, `openssl-util` (mit `libopenssl3`, 1,75 MB) | im Image vorgesehen; Größen aus dem Paketarchiv, Image noch nicht gebaut und gemessen (erwartet: etwa 2,5 MB mehr) |
 | speedtest | offen | keine Laufzeitumgebungen wie Python |
 | update | `uclient-fetch`, `ca-bundle`, `libustream-*` | teils schon im Standardumfang |
 

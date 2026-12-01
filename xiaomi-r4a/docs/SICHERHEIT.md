@@ -47,13 +47,13 @@ damit beim Einspielen keine beliebigen Dateien geschrieben werden können. Vor d
 geprüft; geschriebene Dateien sind nur für `root` lesbar.
 
 Grenzen:
-- **Unverschlüsselt**, enthält WLAN-Schlüssel und weitere in uci gespeicherte Geheimnisse.
+- Die Datei ist **nur mit Passwort verschlüsselt**; ohne Passwort enthält sie WLAN-Schlüssel und weitere in uci gespeicherte Geheimnisse.
 - Das Admin-Passwort ist nicht enthalten.
 - uci-Konfigurationen können selbst Skripte einbinden, und der Inhalt wird nicht inhaltlich bewertet:
   **nur eigene Sicherungen einspielen.**
 - Pakete späterer Module mit eigenen Konfigurationen müssen in `backupfile.uc` ergänzt werden; ältere
   Sicherungen brauchen dann eine neue `schema`-Version.
-- Höchstens 48 000 Bytes (Anfragegrenze von uhttpd). Am echten Gerät prüfen, ob die Konfiguration passt.
+- Höchstens 48 000 Bytes Klartext (Anfragegrenze von uhttpd). Verschlüsselt wird die Datei größer (Base64); die Grenze liegt bei 65 000 Zeichen. Am echten Gerät prüfen, ob die Konfiguration passt.
 
 ## Blacklist, Whitelist, Verlauf
 - Blacklist: WLAN-MAC-Filter auf allen Netzen; im Router-Modus zusätzlich Firewall-Regel Richtung WAN.
@@ -77,3 +77,19 @@ NAT NUR für dieses Subnetz Richtung LAN, Gäste dürfen nicht in private Netze.
 - Beim Wechsel der Betriebsart werden die Gäste abgeschaltet und müssen neu eingeschaltet werden.
 - Am Gerät zu prüfen: dass Gäste weder Geräte im Heimnetz noch das Gerät selbst erreichen, dass
   dnsmasq nur Gäste bedient, und die Reihenfolge beim Start nach einem Neustart.
+
+## Sicherung: Verschlüsselung, Netzwerkziel, wöchentlich
+- **Verschlüsselung:** AES-256-CBC, Schlüssel aus dem Passwort mit PBKDF2-SHA256 (200 000 Runden), über `openssl enc`.
+  Das Passwort geht über die Standardeingabe an openssl, nie in eine Befehlszeile. Es gibt **keine Wiederherstellung ohne
+  das Passwort**. Der Modus CBC hat keinen eigenen Echtheitsschutz: beschädigte oder veränderte Dateien fallen beim
+  Entschlüsseln und bei der Formatprüfung auf, ein gezieltes Verändern ist ohne Passwort aber nicht möglich.
+- **Netzwerkziel (SMB):** Das Gerät hängt die Freigabe nur für die Dauer der Sicherung ein (`mount -t cifs`, nosuid, nodev, noexec),
+  schreibt die Datei und hängt wieder aus. Server, Freigabe, Ordner und Benutzer werden streng geprüft (kein führender Strich,
+  keine Leerzeichen, kein `..`); der Aufruf ist eine feste Argumentliste ohne Shell.
+- **Zugangsdaten:** Passwort der Freigabe (`/etc/tppeak-smb.cred`) und Passwort für die verschlüsselten Sicherungen
+  (`/etc/tppeak-backup.key`) liegen nur für root lesbar im Flash des Geräts, **nicht** in der uci-Konfiguration und damit
+  nicht in jeder Sicherung. Wer Zugriff auf das Gerät hat, kann sie lesen. Nach dem Einspielen einer Sicherung oder dem
+  Neuflashen müssen sie neu eingegeben werden.
+- **Aufräumen:** Optional bleiben nur die neuesten N Dateien. Gelöscht wird ausschließlich, was dem Muster
+  `tppeak-backup-JJJJMMTT-HHMM[.enc].json` entspricht, und nur im gewählten Ordner. 0 = nie löschen.
+- **Wöchentlich:** cron sonntags 03:15; das Skript läuft nur, wenn die Option an ist und die Uhr per NTP bestätigt wurde.

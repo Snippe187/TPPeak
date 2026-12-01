@@ -23,6 +23,7 @@ let allowOnly = false;
 const wg = { enabled: false, port: 51820, endpoint: '', mgmt: false, peers: [] };
 const parental = { profiles: [] };
 const speedtest = { results: [], finish: 0 };
+const backupTarget = { settings: { weekly: false, host: '', share: '', dir: '', user: '', vers: '3.0', keep: 8, encrypt: false }, has_smb: false, has_key: false, status: {}, finish: 0 };
 const CATEGORIES = { social: ['facebook.com', 'instagram.com', 'tiktok.com', 'snapchat.com'], video: ['youtube.com', 'netflix.com', 'twitch.tv'], games: ['steampowered.com', 'roblox.com'], chat: ['discord.com', 'whatsapp.com'] };
 const adblock = { enabled: false, sources: [], own: [], allow: [], count: 0, updated: 0, error: null, running: false };
 const security = { enabled: false, threshold: 5, known: ['00:00:5e:00:53:01', '00:00:5e:00:53:03'] };
@@ -102,9 +103,38 @@ function rpc([session, object, method, args]) {
     return [0, { ok: true }];
   }
   if (object === 'tppeak.backup' && method === 'create') {
-    return [0, { content: JSON.stringify({ format: 'tppeak-backup', schema: 1, device: 'xiaomi-r4a', version: info.version, created: Math.floor(Date.now() / 1000), mode: info.mode, files: {} }) }];
+    const plain = JSON.stringify({ format: 'tppeak-backup', schema: 1, device: 'xiaomi-r4a', version: info.version, created: Math.floor(Date.now() / 1000), mode: info.mode, files: {} });
+    // Nur Vorschau: die Hülle ist NICHT wirklich verschlüsselt
+    if (args.password) return [0, { encrypted: true, content: JSON.stringify({ format: 'tppeak-backup-encrypted', schema: 1, cipher: 'aes-256-cbc', kdf: 'pbkdf2-sha256', iter: 200000, data: Buffer.from(plain).toString('base64') }) }];
+    return [0, { encrypted: false, content: plain }];
   }
-  if (object === 'tppeak.backup' && method === 'restore') { info.configured = true; return [0, { ok: true }]; }
+  if (object === 'tppeak.backup' && method === 'restore') {
+    if (args.content.includes('tppeak-backup-encrypted') && args.file_password !== 'beispielpasswort') return [0, { error: 'password' }];
+    info.configured = true;
+    return [0, { ok: true }];
+  }
+  if (object === 'tppeak.backup' && method === 'get') {
+    if (backupTarget.finish && Date.now() >= backupTarget.finish) {
+      backupTarget.status = { time: Math.floor(Date.now() / 1000), error: null, file: 'tppeak-backup-20261201-0315.json', scheduled: false };
+      backupTarget.finish = 0;
+    }
+    const { smb_password, key, ...kept } = backupTarget.settings;
+    return [0, { ...kept, has_smb_password: backupTarget.has_smb, has_key: backupTarget.has_key, running: backupTarget.finish > 0, status: backupTarget.status,
+      openssl: true, cifs: true, versions: ['2.1', '3.0', '3.1.1'], max_keep: 52 }];
+  }
+  if (object === 'tppeak.backup' && method === 'set') {
+    const { smb_password, key, ...rest } = args;
+    Object.assign(backupTarget.settings, rest);
+    if (smb_password) backupTarget.has_smb = true;
+    if (key) backupTarget.has_key = true;
+    if (!rest.host) { backupTarget.has_smb = false; backupTarget.has_key = false; }
+    return [0, { ok: true }];
+  }
+  if (object === 'tppeak.backup' && method === 'run') {
+    if (backupTarget.finish > 0) return [0, { error: 'busy' }];
+    backupTarget.finish = Date.now() + 4000;
+    return [0, { ok: true }];
+  }
   if (object === 'tppeak.status' && method === 'get') {
     // Erfundene, schwankende Messwerte
     const s = (Date.now() - started) / 1000;

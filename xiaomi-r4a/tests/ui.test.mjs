@@ -80,6 +80,13 @@ test('Vorprüfung von Sicherungsdateien', () => {
   for (const bad of [{ device: 'anderes' }, { schema: 2 }, { mode: 'x' }, { format: 'x' }, { files: 'x' }, { pad: 'x'.repeat(50000) }])
     assert.equal(check(bad), null);
   assert.equal(inspectBackup('kein json'), null);
+  // verschlüsselte Hülle: Betriebsart und Zeit sind erst nach dem Entschlüsseln bekannt
+  const enc = { format: 'tppeak-backup-encrypted', schema: 1, cipher: 'aes-256-cbc', kdf: 'pbkdf2-sha256', iter: 200000, data: 'QUJD' };
+  assert.deepEqual(inspectBackup(JSON.stringify(enc)), { mode: null, created: 0, version: '', encrypted: true });
+  assert.equal(inspectBackup(JSON.stringify({ ...enc, schema: 2 })), null);
+  assert.equal(inspectBackup(JSON.stringify({ ...enc, data: '' })), null);
+  assert.equal(inspectBackup(JSON.stringify({ ...enc, data: 'x'.repeat(66000) })), null);
+  assert.equal(inspectBackup(JSON.stringify({ ...enc, data: 'x'.repeat(60000) })).encrypted, true);
 });
 
 test('Rechenfunktionen der Startseite', () => {

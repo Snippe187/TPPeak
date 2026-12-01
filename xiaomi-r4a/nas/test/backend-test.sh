@@ -837,6 +837,101 @@ expect "alle Konfigurationen wiederhergestellt" "$(fingerprint)" "$before"
 expect "WLAN-Datei nur für root lesbar" "$(ls -l /etc/config/wireless)" '-rw-------'
 if login "$ADMIN2"; then pass "Admin-Passwort unverändert"; else fail "Admin-Passwort unverändert" "keine Sitzung"; fi
 
+echo "== Sicherung: Verschlüsselung"
+ENCPW='Beispiel-Passwort-1'
+restore_enc() { # datei dateipasswort
+	rpc tppeak.backup restore "$(ucode -e 'import { readfile } from "fs"; printf("%J", { content: readfile(ARGV[0]), admin_password: "", file_password: ARGV[1] });' -- "$1" "$2")"
+}
+expect "zu kurzes Passwort abgelehnt" "$(rpc tppeak.backup create '{"password":"kurz"}')" 'invalid'
+expect "Passwort mit Zeilenumbruch abgelehnt" "$(rpc tppeak.backup create '{"password":"zwei\nzeilen-passwort"}')" 'invalid'
+rpc tppeak.backup create "{\"password\":\"$ENCPW\"}" | jsonfilter -e '@.result[1].content' > /tmp/backup.enc.json
+expect "verschlüsselte Hülle erzeugt" "$(jsonfilter -i /tmp/backup.enc.json -e '@.format')" 'tppeak-backup-encrypted'
+expect "Hülle nennt das Verfahren" "$(jsonfilter -i /tmp/backup.enc.json -e '@.kdf')" 'pbkdf2-sha256'
+if grep -q 'Beispielnetz' /tmp/backup.enc.json || grep -qF "$GKEY" /tmp/backup.enc.json || grep -q 'tppeak-backup"' /tmp/backup.enc.json; then fail "verschlüsselte Datei enthält keinen Klartext" "gefunden"; else pass "verschlüsselte Datei enthält keinen Klartext"; fi
+echo "      Größe der verschlüsselten Sicherung: $(wc -c < /tmp/backup.enc.json) Bytes"
+before=$(fingerprint)
+expect "falsches Passwort abgelehnt" "$(restore_enc /tmp/backup.enc.json 'falsches-passwort')" '"error":"password"'
+expect "fehlendes Passwort abgelehnt" "$(restore_enc /tmp/backup.enc.json '')" '"error":"password"'
+sed 's/"data":"./"data":"A/' /tmp/backup.enc.json > /tmp/bad.json
+expect "beschädigte verschlüsselte Datei abgelehnt" "$(restore_enc /tmp/bad.json "$ENCPW")" '"error":"password"'
+sed 's/"iter":200000/"iter":1/' /tmp/backup.enc.json > /tmp/bad.json
+expect "geänderte Rechenschritte abgelehnt" "$(restore_enc /tmp/bad.json "$ENCPW")" '"error":"password"'
+expect "abgelehnte verschlüsselte Dateien ändern nichts" "$(fingerprint)" "$before"
+uci set wireless.default_radio0.ssid='Veraendert2'; uci commit wireless
+expect "verschlüsselte Sicherung einspielen" "$(restore_enc /tmp/backup.enc.json "$ENCPW")" '"ok":true'
+expect "WLAN-Name aus der verschlüsselten Sicherung" "$(uci -q get wireless.default_radio0.ssid)" 'Beispielnetz'
+expect "Passwort-Prüfung (Länge, Zeilenumbruch)" "$(ucode -e 'import * as c from "tppeak.backupcrypt"; printf("%J", [ c.valid_password("1234567"), c.valid_password("12345678"), c.valid_password("zwei\nzeilen-passwort"), c.valid_password(null) ]);' | tr -d '[:space:]')" '[false,true,false,false]'
+if login "$ADMIN2"; then pass "Admin-Passwort nach verschlüsselter Wiederherstellung unverändert"; else fail "Admin-Passwort nach verschlüsselter Wiederherstellung unverändert" "keine Sitzung"; fi
+
+echo "== Sicherung: Netzwerkziel (SMB) und wöchentlich"
+keep=$SID; SID=$NONE
+expect "Ziel lesen ohne Anmeldung gesperrt" "$(rpc tppeak.backup get '{}')" '-32002'
+expect "Ziel ändern ohne Anmeldung gesperrt" "$(rpc tppeak.backup set '{"weekly":false,"host":"x"}')" '-32002'
+expect "Sichern ohne Anmeldung gesperrt" "$(rpc tppeak.backup run '{}')" '-32002'
+SID=$keep
+bset() { # wöchentlich server freigabe ordner benutzer version aufbewahren verschlüsseln smb-passwort schlüssel
+	printf '{"weekly":%s,"host":"%s","share":"%s","dir":"%s","user":"%s","vers":"%s","keep":%s,"encrypt":%s,"smb_password":"%s","key":"%s"}\n' "$1" "$2" "$3" "$4" "$5" "$6" "$7" "$8" "$9" "${10}"
+}
+SMBPW='geheimes-smb-passwort'; KEYPW='Schluessel-Passwort-2'
+expect "anfangs ohne Zugangsdaten" "$(rpc tppeak.backup get '{}' | tr -d '[:space:]')" '"has_smb_password":false'
+expect "ohne Passwort der Freigabe abgelehnt" "$(rpc tppeak.backup set "$(bset false 192.0.2.10 sicherung '' nutzer 3.0 8 false '' '')")" 'invalid'
+expect "Server mit führendem Strich abgelehnt" "$(rpc tppeak.backup set "$(bset false -oevil sicherung '' nutzer 3.0 8 false "$SMBPW" '')")" 'invalid'
+expect "Server mit Leerzeichen abgelehnt" "$(rpc tppeak.backup set "$(bset false 'a b' sicherung '' nutzer 3.0 8 false "$SMBPW" '')")" 'invalid'
+expect "Freigabe mit Schrägstrich abgelehnt" "$(rpc tppeak.backup set "$(bset false 192.0.2.10 'a/b' '' nutzer 3.0 8 false "$SMBPW" '')")" 'invalid'
+expect "Unterordner mit .. abgelehnt" "$(rpc tppeak.backup set "$(bset false 192.0.2.10 sicherung '../x' nutzer 3.0 8 false "$SMBPW" '')")" 'invalid'
+expect "Benutzer mit Leerzeichen abgelehnt" "$(rpc tppeak.backup set "$(bset false 192.0.2.10 sicherung '' 'a b' 3.0 8 false "$SMBPW" '')")" 'invalid'
+expect "unbekannte SMB-Version abgelehnt" "$(rpc tppeak.backup set "$(bset false 192.0.2.10 sicherung '' nutzer 9.9 8 false "$SMBPW" '')")" 'invalid'
+expect "zu hohe Aufbewahrung abgelehnt" "$(rpc tppeak.backup set "$(bset false 192.0.2.10 sicherung '' nutzer 3.0 99 false "$SMBPW" '')")" 'invalid'
+expect "Verschlüsseln ohne Passwort abgelehnt" "$(rpc tppeak.backup set "$(bset false 192.0.2.10 sicherung '' nutzer 3.0 8 true "$SMBPW" '')")" 'invalid'
+expect "kurzes Passwort für verschlüsselte Sicherungen abgelehnt" "$(rpc tppeak.backup set "$(bset false 192.0.2.10 sicherung '' nutzer 3.0 8 true "$SMBPW" 'kurz')")" 'invalid'
+expect "Wöchentlich ohne Ziel abgelehnt" "$(rpc tppeak.backup set "$(bset true '' '' '' '' 3.0 8 false '' '')")" 'invalid'
+expect "ungültige Eingaben ändern nichts" "$(uci -q get tppeak.backup.host || echo keiner)" 'keiner'
+expect "Ziel speichern" "$(rpc tppeak.backup set "$(bset false 192.0.2.10 sicherung ordner nutzer 3.0 3 false "$SMBPW" '')")" '"ok":true'
+expect "Zugangsdatei nur für root lesbar" "$(ls -l /etc/tppeak-smb.cred)" '-rw-------'
+expect "Zugangsdatei im mount.cifs-Format" "$(cat /etc/tppeak-smb.cred)" "username=nutzer"
+expect "Passwort steht in der Zugangsdatei" "$(cat /etc/tppeak-smb.cred)" "password=$SMBPW"
+if grep -rqF "$SMBPW" /etc/config/; then fail "Passwort der Freigabe nicht in der uci-Konfiguration" "gefunden"; else pass "Passwort der Freigabe nicht in der uci-Konfiguration"; fi
+GETOUT=$(rpc tppeak.backup get '{}')
+if echo "$GETOUT" | grep -qF "$SMBPW"; then fail "Passwort wird nicht ausgegeben" "gefunden"; else pass "Passwort wird nicht ausgegeben"; fi
+expect "Server wird gemeldet" "$(echo "$GETOUT" | tr -d '[:space:]')" '"host":"192.0.2.10"'
+expect "gespeichertes Passwort wird gemeldet" "$(echo "$GETOUT" | tr -d '[:space:]')" '"has_smb_password":true'
+expect "Passwort behalten bei leerer Eingabe" "$(rpc tppeak.backup set "$(bset false 192.0.2.10 sicherung ordner nutzer 3.0 3 false '' '')")" '"ok":true'
+expect "Passwort unverändert" "$(cat /etc/tppeak-smb.cred)" "password=$SMBPW"
+expect "Benutzer ändern, Passwort behalten" "$(rpc tppeak.backup set "$(bset false 192.0.2.10 sicherung ordner anderer 3.0 3 false '' '')")" '"ok":true'
+expect "neuer Benutzer in der Zugangsdatei" "$(cat /etc/tppeak-smb.cred)" "username=anderer"
+expect "Passwort nach Benutzerwechsel erhalten" "$(cat /etc/tppeak-smb.cred)" "password=$SMBPW"
+expect "Verschlüsseln mit Passwort speichern" "$(rpc tppeak.backup set "$(bset true 192.0.2.10 sicherung ordner anderer 3.0 3 true '' "$KEYPW")")" '"ok":true'
+expect "Schlüsseldatei nur für root lesbar" "$(ls -l /etc/tppeak-backup.key)" '-rw-------'
+expect "wöchentlich eingeschaltet" "$(uci -q get tppeak.backup.weekly)" '1'
+expect "Verschlüsselung eingeschaltet" "$(uci -q get tppeak.backup.encrypt)" '1'
+if grep -rqF "$KEYPW" /etc/config/; then fail "Passwort der Sicherungen nicht in der uci-Konfiguration" "gefunden"; else pass "Passwort der Sicherungen nicht in der uci-Konfiguration"; fi
+rpc tppeak.backup create '{}' > /tmp/backup-with-target.txt
+if grep -qF "$SMBPW" /tmp/backup-with-target.txt || grep -qF "$KEYPW" /tmp/backup-with-target.txt; then fail "Sicherung enthält keine Zugangsdaten des Ziels" "gefunden"; else pass "Sicherung enthält keine Zugangsdaten des Ziels"; fi
+expect "Ziel steht in der Sicherung (ohne Passwörter)" "$(cat /tmp/backup-with-target.txt)" 'ordner'
+cat > /tmp/backupjob-test.uc <<'EOS'
+import * as j from 'tppeak.backupjob';
+let ours = [ 'tppeak-backup-20260101-0000.json', 'tppeak-backup-20260201-0000.enc.json', 'tppeak-backup-20260301-0000.json' ];
+printf('%J', [
+	j.valid_host('nas.local'), j.valid_host('-x'), j.valid_host('a..b'), j.valid_share('Backup$'), j.valid_share('a/b'),
+	j.valid_dir(''), j.valid_dir('../x'), j.valid_user('user@dom'), j.valid_user('a b'),
+	j.file_name({ year: 2026, mon: 12, mday: 1, hour: 3, min: 15 }, false), j.file_name({ year: 2026, mon: 1, mday: 2, hour: 3, min: 5 }, true),
+	j.is_ours('tppeak-backup-20261201-0315.json'), j.is_ours('tppeak-backup-20261201-0315.enc.json'), j.is_ours('wichtig.json'), j.is_ours('tppeak-backup-20261201-0315.json.bak'),
+	j.expired([ ...ours, 'wichtig.json' ], 2), j.expired(ours, 0), j.expired(ours, 5)
+]);
+EOS
+expect "Ziel-Prüfungen, Dateinamen und Aufräumregel stimmen" "$(ucode /tmp/backupjob-test.uc | tr -d '[:space:]')" '[true,false,false,true,false,true,false,true,false,"tppeak-backup-20261201-0315.json","tppeak-backup-20260102-0305.enc.json",true,true,false,false,["tppeak-backup-20260101-0000.json"],[],[]]'
+expect "Sichern starten" "$(rpc tppeak.backup run '{}')" '"ok":true'
+i=0; sleep 1; while [ -e /tmp/tppeak/backup.running ] && [ "$i" -lt 120 ]; do sleep 1; i=$((i + 1)); done
+expect "ohne Verbindung zur Freigabe: Fehler wird gemeldet" "$(rpc tppeak.backup get '{}' | tr -d '[:space:]')" '"error":"mount"'
+expect "danach läuft keine Sicherung mehr" "$(rpc tppeak.backup get '{}' | tr -d '[:space:]')" '"running":false'
+expect "Einhängeordner aufgeräumt" "$(ls -d /tmp/tppeak/smb 2>&1)" 'No such file'
+expect "Cron-Zeile für die wöchentliche Sicherung (uci-defaults)" "$(grep -c 'backup-run.uc scheduled' /src/files/etc/uci-defaults/90-tppeak)" '1'
+expect "Ziel entfernen" "$(rpc tppeak.backup set "$(bset false '' '' '' '' 3.0 3 false '' '')")" '"ok":true'
+expect "Zugangsdatei entfernt" "$(ls /etc/tppeak-smb.cred 2>&1)" 'No such file'
+expect "Schlüsseldatei entfernt" "$(ls /etc/tppeak-backup.key 2>&1)" 'No such file'
+expect "wöchentlich nach dem Entfernen aus" "$(uci -q get tppeak.backup.weekly)" '0'
+expect "Sichern ohne Ziel abgelehnt" "$(rpc tppeak.backup run '{}')" 'invalid'
+
 echo "== Wiederherstellung auf frischem Gerät"
 uci set tppeak.main.configured='0'; uci set wireless.default_radio0.ssid='Frisch'; uci commit
 passwd -d root >/dev/null 2>&1

@@ -19,3 +19,7 @@ wireguard-tools
 # Kindersicherung: dnsmasq-full (nftset) ersetzt dnsmasq
 -dnsmasq
 dnsmasq-full
+# Sicherung: Verschlüsselung (openssl enc) und Netzwerkziel (SMB über das Kernelmodul cifs und mount.cifs)
+openssl-util
+kmod-fs-cifs
+cifsmount
