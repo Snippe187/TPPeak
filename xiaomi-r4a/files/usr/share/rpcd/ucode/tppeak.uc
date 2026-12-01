@@ -8,6 +8,9 @@ import { connect } from 'ubus';
 import * as v from 'tppeak.validate';
 import * as netmode from 'tppeak.netmode';
 
+// Auf Modulebene, damit die Verbindung offene Anfragen überlebt.
+const bus = connect();
+
 function configured(uci) {
 	return uci.get('tppeak', 'main', 'configured') == '1';
 }
@@ -116,14 +119,17 @@ const methods = {
 			if (same)
 				return { error: 'invalid' };
 
-			// Altes Passwort prüfen. Rückfrage an rpcd aus rpcd heraus: am Gerät auf Blockieren testen.
-			let bus = connect();
-			let check = bus.call('session', 'login', { username: 'root', password: a.old ?? '', timeout: 5 });
-			if (!check?.ubus_rpc_session)
-				return { error: 'auth' };
-			bus.call('session', 'destroy', { ubus_rpc_session: check.ubus_rpc_session });
-
-			return set_root_password(a.new) ? { ok: true } : { error: 'backend' };
+			// Altes Passwort prüfen. "session" gehört zu rpcd selbst: ein blockierender Aufruf von hier
+			// aus bekommt keine Antwort. Deshalb asynchron anfragen und erst im Callback antworten.
+			let pending = bus.defer('session', 'login',
+				{ username: 'root', password: a.old ?? '', timeout: 5 },
+				function(status, check) {
+					if (!check?.ubus_rpc_session)
+						return req.reply({ error: 'auth' });
+					bus.defer('session', 'destroy', { ubus_rpc_session: check.ubus_rpc_session });
+					req.reply(set_root_password(a.new) ? { ok: true } : { error: 'backend' });
+				});
+			return pending ?? { error: 'backend' };
 		}
 	}
 };
