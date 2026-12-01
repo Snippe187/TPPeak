@@ -102,7 +102,7 @@ rpc() { # objekt methode json-argumente
 }
 login() { SID=$NONE; r=$(rpc session login "{\"username\":\"root\",\"password\":\"$1\"}"); SID=$(echo "$r" | jsonfilter -e '@.result[1].ubus_rpc_session' 2>/dev/null); [ -n "$SID" ] || { SID=$NONE; return 1; }; }
 # printf statt echo: JSON-Escapes wie \n müssen unverändert beim Backend ankommen
-setup_args() { printf '{"mode":"%s","hostname":"tppeak","country":"DE","ssid":"Beispielnetz","wifi_key":"%s","admin_password":"%s"}\n' "$1" "$WIFI" "$2"; }
+setup_args() { printf '{"mode":"%s","hostname":"tppeak","country":"DE","zone":"Europe/London","ssid":"Beispielnetz","wifi_key":"%s","admin_password":"%s"}\n' "$1" "$WIFI" "$2"; }
 
 echo "== Prüfungen"
 expect "ubus-Objekte registriert" "$(ubus list 2>&1)" "tppeak.devices"
@@ -117,9 +117,12 @@ expect "Zeilenumbruch im Passwort abgelehnt" "$(rpc tppeak setup_apply "$(setup_
 # Annahme: ubus schneidet am Nullbyte ab. Geprüft wird dann der Rest "abc", der zu kurz ist.
 # Käme der ganze Text an und rutschte durch, schlüge diese Prüfung fehl.
 expect "am Nullbyte gekürztes Passwort abgelehnt" "$(rpc tppeak setup_apply "$(setup_args ap 'abc\u0000defghijklmnop')")" 'invalid'
+expect "fremde Zeitzone im Assistenten abgelehnt" "$(rpc tppeak setup_apply "$(setup_args ap $ADMIN1 | sed 's#Europe/London#Mars/Base#')")" 'invalid'
 expect "noch nichts gespeichert" "$(uci -q get tppeak.main.configured)" '0'
 expect "Einrichtung (Access Point)" "$(rpc tppeak setup_apply "$(setup_args ap $ADMIN1)")" '"ok":true'
 expect "Betriebsart gespeichert" "$(uci -q get tppeak.main.mode)" 'ap'
+expect "Zeitzone aus dem Assistenten gespeichert" "$(uci -q get system.@system[0].zonename)" 'Europe/London'
+expect "Zeitzone als Regel gespeichert" "$(uci -q get system.@system[0].timezone)" 'GMT0BST'
 expect "WAN-Port in der Bridge" "$(uci -q get network.@device[0].ports)" 'wan'
 expect "LAN per DHCP" "$(uci -q get network.lan.proto)" 'dhcp'
 expect "WLAN-Name gesetzt (Radio 2)" "$(uci -q get wireless.default_radio1.ssid)" 'Beispielnetz'
@@ -167,6 +170,20 @@ expect "Übersicht nennt den WLAN-Plan" "$(rpc tppeak.schedules get '{}' | tr -d
 expect "Übersicht nennt das Zeitfenster" "$(rpc tppeak.schedules get '{}')" '1234567 23:00-06:00'
 expect "Fenster gespeichert" "$(uci -q get tppeak.sched_radio1.window)" '23:00-06:00'
 expect "ohne bestätigte Uhrzeit schaltet nichts" "$(rpc tppeak.radios tick '{}')" '"changed":false'
+expect "Kanäle werden angeboten (2,4 GHz)" "$(rpc tppeak.radios get '{}' | tr -d '[:space:]')" '"channels":["1","2"'
+expect "Kanal 6 auf radio0 setzen" "$(rpc tppeak.radios set_channel '{"radio":"radio0","channel":"6"}')" '"ok":true'
+expect "Kanal gespeichert" "$(uci -q get wireless.radio0.channel)" '6'
+expect "Kanal wird gemeldet" "$(rpc tppeak.radios get '{}' | tr -d '[:space:]')" '"channel":"6"'
+expect "5-GHz-Kanal auf dem 2,4-GHz-Band abgelehnt" "$(rpc tppeak.radios set_channel '{"radio":"radio0","channel":"36"}')" 'invalid'
+expect "2,4-GHz-Kanal auf dem 5-GHz-Band abgelehnt" "$(rpc tppeak.radios set_channel '{"radio":"radio1","channel":"6"}')" 'invalid'
+expect "DFS-Kanal abgelehnt" "$(rpc tppeak.radios set_channel '{"radio":"radio1","channel":"100"}')" 'invalid'
+expect "Kanal 0 abgelehnt" "$(rpc tppeak.radios set_channel '{"radio":"radio0","channel":"0"}')" 'invalid'
+expect "Kanal mit Text abgelehnt" "$(rpc tppeak.radios set_channel '{"radio":"radio0","channel":"6; reboot"}')" 'invalid'
+expect "unbekanntes Funkmodul beim Kanal abgelehnt" "$(rpc tppeak.radios set_channel '{"radio":"radio9","channel":"6"}')" 'invalid'
+expect "abgelehnte Kanäle ändern nichts" "$(uci -q get wireless.radio0.channel)" '6'
+expect "5-GHz-Kanal 44 setzen" "$(rpc tppeak.radios set_channel '{"radio":"radio1","channel":"44"}')" '"ok":true'
+expect "automatisch wählen" "$(rpc tppeak.radios set_channel '{"radio":"radio0","channel":"auto"}')" '"ok":true'
+expect "automatisch gespeichert" "$(uci -q get wireless.radio0.channel)" 'auto'
 expect "Zeitzone setzen" "$(rpc tppeak.radios set_timezone '{"zone":"Europe/Berlin"}')" '"ok":true'
 expect "Zeitzone gespeichert" "$(uci -q get system.@system[0].timezone)" 'CET-1CEST'
 expect "fremde Zeitzone abgelehnt" "$(rpc tppeak.radios set_timezone '{"zone":"x"}')" 'invalid'

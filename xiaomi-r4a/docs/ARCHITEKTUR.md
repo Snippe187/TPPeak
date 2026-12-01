@@ -225,3 +225,10 @@ Kopfzeile. Beim Veröffentlichen einer neuen Version: `VERSION` und `update.json
 `df -k /overlay`), `set_hostname`, `reboot`, `factory_reset` (Passwort, asynchrone rpcd-Anmeldung, dann `firstboot -y` und
 Neustart), `log` (`logread -l 100`). Admin-Passwort und Betriebsart bleiben in `tppeak` (`set_admin_password`, `set_mode`).
 Die Zeitzone steht weiterhin bei den WLAN-Bändern (`tppeak.radios set_timezone`).
+
+## Zeitzone und Funkkanäle
+- **Zeitzone:** Auswahl im Einrichtungsassistenten (`setup_apply` mit `zone`, optional; leer = unverändert) und bei den WLAN-Bändern.
+  Die feste Liste steht in `usr/share/ucode/tppeak/zones.uc` und `js/core/zones.js`; ein Test vergleicht beide.
+- **Funkkanäle:** `tppeak.radios set_channel` (`auto` oder ein Kanal aus einer festen Liste je Band: 2,4 GHz Kanal 1–11, 5 GHz
+  Kanal 36–48). DFS-Kanäle (Radarpause) und Kanäle mit Länderbeschränkung werden bewusst nicht angeboten. Beim Wechsel wird das
+  WLAN neu geladen. Bei Mesh und Roaming sollten alle Geräte denselben Kanal nutzen.

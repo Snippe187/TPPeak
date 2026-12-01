@@ -19,6 +19,7 @@ import { groupOf, groupDevices, layout } from '../files/www/tppeak/js/core/netma
 import { peerUrl } from '../files/www/tppeak/js/modules/peers/index.js';
 import { safeReleaseUrl } from '../files/www/tppeak/js/modules/update/index.js';
 import { validHostname } from '../files/www/tppeak/js/modules/system/index.js';
+import { ZONES } from '../files/www/tppeak/js/core/zones.js';
 import { buildMatrix } from '../files/www/tppeak/js/core/qr.js';
 import { inspectBackup } from '../files/www/tppeak/js/core/backupfile.js';
 
@@ -62,7 +63,7 @@ test('kein innerHTML und Verwandte (fremde Gerätenamen)', () => {
 });
 
 test('Prüfung des Assistenten', () => {
-  const ok = { mode: 'ap', hostname: 'tppeak', country: 'DE', ssid: 'Beispiel', wifi_key: 'x'.repeat(12), admin_password: 'y'.repeat(12) };
+  const ok = { mode: 'ap', hostname: 'tppeak', country: 'DE', zone: 'UTC', ssid: 'Beispiel', wifi_key: 'x'.repeat(12), admin_password: 'y'.repeat(12) };
   assert.equal(checkSetup(ok), null);
   assert.equal(checkSetup({ ...ok, admin_password: ok.wifi_key }), 'setup.err_same');
   assert.equal(checkSetup({ ...ok, hostname: 'a b' }), 'setup.err_hostname');
@@ -217,4 +218,12 @@ test('Updates: Link nur auf das TPPeak-Repo', () => {
 test('System: Hostname-Prüfung', () => {
   for (const ok of ['tppeak', 'a', 'Buero-2', 'x'.repeat(32)]) assert.ok(validHostname(ok), ok);
   for (const bad of ['', '-a', 'a-', 'a b', 'a_b', 'a.b', 'x'.repeat(33), 'ä', '-', null, undefined]) assert.ok(!validHostname(bad), String(bad));
+});
+
+test('Zeitzonen: Oberfläche und Backend haben dieselbe Liste', () => {
+  const source = readFileSync(fileURLToPath(new URL('../files/usr/share/ucode/tppeak/zones.uc', import.meta.url)), 'utf8');
+  const backend = [...source.matchAll(/^\t'([A-Za-z/]+)':/gm)].map((m) => m[1]);
+  assert.deepEqual([...ZONES].sort(), backend.sort());
+  assert.equal(checkSetup({ mode: 'ap', hostname: 'tppeak', country: 'DE', zone: 'Mars/Base', ssid: 'x', wifi_key: 'abcdefgh', admin_password: 'abcdefghij1' }), 'setup.err_zone');
+  assert.equal(checkSetup({ mode: 'ap', hostname: 'tppeak', country: 'DE', zone: 'UTC', ssid: 'x', wifi_key: 'abcdefgh', admin_password: 'abcdefghij1' }), null);
 });

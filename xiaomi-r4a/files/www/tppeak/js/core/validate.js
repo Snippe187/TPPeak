@@ -1,3 +1,4 @@
+import { ZONES } from './zones.js';
 // Spiegelt die Prüfungen im Backend (usr/share/ucode/tppeak/validate.uc). Das Backend entscheidet.
 const bytes = (s) => new TextEncoder().encode(s).length;
 const noControl = (s) => !/[\u0000-\u001f\u007f]/.test(s);
@@ -18,6 +19,7 @@ export function checkSetup(c) {
   if (!['router', 'ap'].includes(c.mode)) return 'setup.err_mode';
   if (!validHostname(c.hostname)) return 'setup.err_hostname';
   if (!/^[A-Z]{2}$/.test(c.country)) return 'setup.err_country';
+  if (!ZONES.includes(c.zone)) return 'setup.err_zone';
   if (!validSsid(c.ssid)) return 'setup.err_ssid';
   if (!validWifiKey(c.wifi_key)) return 'setup.err_wifi_key';
   if (!validAdminPassword(c.admin_password)) return 'setup.err_admin';

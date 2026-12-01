@@ -2,11 +2,12 @@
 import { h } from '../core/dom.js';
 import { t } from '../core/i18n.js';
 import { checkSetup, validAdminPassword } from '../core/validate.js';
+import { ZONES, DEFAULT_ZONE } from '../core/zones.js';
 import { readBackupFile } from '../core/backupfile.js';
 import { errorText } from '../core/errors.js';
 
 // Außerhalb von render(), damit Eingaben einen Sprachwechsel überleben. Nur im Arbeitsspeicher.
-const state = { step: 0, mode: 'ap', hostname: 'tppeak', country: 'DE', ssid: '', wifi_key: '', admin_password: '', admin_repeat: '' };
+const state = { step: 0, mode: 'ap', hostname: 'tppeak', country: 'DE', zone: DEFAULT_ZONE, ssid: '', wifi_key: '', admin_password: '', admin_repeat: '' };
 // Gewählte Sicherungsdatei; getrennt von state, weil state komplett an setup_apply geht.
 let backup = null;
 let filePassword = '';
@@ -25,7 +26,7 @@ const strings = {
     stored_hostname: '‹gespeicherter-Gerätename›',
     err_backup: 'Bitte eine gültige TPPeak-Sicherung wählen.',
     err_rejected: 'Abgelehnt: Datei ungültig, oder das Admin-Passwort gleicht einem WLAN-Passwort aus der Sicherung.',
-    basics: 'Grundeinrichtung', hostname: 'Gerätename', country: 'WLAN-Land (2 Buchstaben)',
+    basics: 'Grundeinrichtung', hostname: 'Gerätename', country: 'WLAN-Land (2 Buchstaben)', zone: 'Zeitzone',
     ssid: 'WLAN-Name (2,4 und 5 GHz)', wifi_key: 'WLAN-Passwort (8–63 Zeichen)',
     admin: 'Admin-Passwort (mindestens 10 Zeichen)', admin_repeat: 'Admin-Passwort wiederholen',
     review: 'Prüfen', next: 'Weiter', back: 'Zurück', apply: 'Anwenden und neu starten',
@@ -33,7 +34,7 @@ const strings = {
     router_warning: 'Danach ist das Gerät im eigenen Netz unter http://192.168.1.1 erreichbar. Nutzt der vorgeschaltete Router dasselbe Netz, gibt es einen Adresskonflikt.',
     done: 'Einstellungen übernommen. Das Gerät startet neu.',
     err_mode: 'Bitte eine Betriebsart wählen.', err_hostname: 'Gerätename: Buchstaben, Ziffern und Bindestrich, höchstens 32 Zeichen.',
-    err_country: 'Ländercode aus 2 Großbuchstaben.', err_ssid: 'WLAN-Name: 1 bis 32 Byte.',
+    err_country: 'Ländercode aus 2 Großbuchstaben.', err_zone: 'Bitte eine Zeitzone aus der Liste wählen.', err_ssid: 'WLAN-Name: 1 bis 32 Byte.',
     err_wifi_key: 'WLAN-Passwort: 8 bis 63 ASCII-Zeichen.', err_admin: 'Admin-Passwort: mindestens 10 Zeichen.',
     err_same: 'Admin- und WLAN-Passwort müssen verschieden sein.', err_repeat: 'Die Admin-Passwörter stimmen nicht überein.',
   },
@@ -50,7 +51,7 @@ const strings = {
     stored_hostname: '‹stored-device-name›',
     err_backup: 'Please choose a valid TPPeak backup.',
     err_rejected: 'Rejected: invalid file, or the admin password equals a Wi-Fi password in the backup.',
-    basics: 'Basic settings', hostname: 'Device name', country: 'Wi-Fi country (2 letters)',
+    basics: 'Basic settings', hostname: 'Device name', country: 'Wi-Fi country (2 letters)', zone: 'Time zone',
     ssid: 'Wi-Fi name (2.4 and 5 GHz)', wifi_key: 'Wi-Fi password (8–63 characters)',
     admin: 'Admin password (at least 10 characters)', admin_repeat: 'Repeat admin password',
     review: 'Review', next: 'Next', back: 'Back', apply: 'Apply and reboot',
@@ -58,7 +59,7 @@ const strings = {
     router_warning: 'Afterwards the device is reachable in its own network at http://192.168.1.1. If the upstream router uses the same network, the addresses will clash.',
     done: 'Settings applied. The device is rebooting.',
     err_mode: 'Please choose a mode.', err_hostname: 'Device name: letters, digits and hyphen, 32 characters max.',
-    err_country: 'Country code of 2 capital letters.', err_ssid: 'Wi-Fi name: 1 to 32 bytes.',
+    err_country: 'Country code of 2 capital letters.', err_zone: 'Please choose a time zone from the list.', err_ssid: 'Wi-Fi name: 1 to 32 bytes.',
     err_wifi_key: 'Wi-Fi password: 8 to 63 ASCII characters.', err_admin: 'Admin password: at least 10 characters.',
     err_same: 'Admin and Wi-Fi password must differ.', err_repeat: 'The admin passwords do not match.',
   },
@@ -110,6 +111,8 @@ function render(root, ctx) {
   } else if (state.step === 1) {
     content = [h('h2', {}, t('setup.basics')), h('div', { class: 'tile' },
       field('hostname', 'hostname', 'text', 32), field('country', 'country', 'text', 2),
+      h('label', {}, t('setup.zone'), h('select', { onchange: (e) => { state.zone = e.target.value; } },
+        ZONES.map((z) => h('option', { value: z, selected: z === state.zone }, z)))),
       field('ssid', 'ssid', 'text', 32), field('wifi_key', 'wifi_key', 'password', 63),
       field('admin_password', 'admin', 'password'), field('admin_repeat', 'admin_repeat', 'password')),
     h('div', { class: 'row' }, back(0), h('button', { class: 'primary' }, t('setup.next')))];

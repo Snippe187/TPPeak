@@ -18,6 +18,8 @@ export default {
       schedule: 'Zeitplan', schedule_use: 'Zeitplan verwenden', schedule_help: 'In diesen Zeitfenstern ist das Band AUS.',
       save: 'Zeitplan speichern', saved: 'Zeitplan gespeichert.',
       holding: 'gerade durch den Zeitplan aus',
+      channel: 'Funkkanal', channel_auto: 'automatisch', channel_saved: 'Kanal gespeichert. Das WLAN wird neu geladen.',
+      channel_help: 'Nur Kanäle ohne Radarpause (DFS) und ohne Länderbeschränkung stehen zur Auswahl. Bei Mesh und Roaming sollten alle Geräte auf demselben Kanal sein.',
       err_window: 'Jedes Zeitfenster braucht mindestens einen Tag und zwei verschiedene Uhrzeiten.',
       err_empty: 'Zum Einschalten des Zeitplans braucht es mindestens ein Zeitfenster.',
       confirm_all: 'Beide Bänder haben jetzt einen Zeitplan. Überschneiden sich die Fenster, ist das Gerät in dieser Zeit nur per Kabel erreichbar. Speichern?',
@@ -32,6 +34,8 @@ export default {
       schedule: 'Schedule', schedule_use: 'Use schedule', schedule_help: 'The band is OFF during these windows.',
       save: 'Save schedule', saved: 'Schedule saved.',
       holding: 'currently off due to schedule',
+      channel: 'Channel', channel_auto: 'automatic', channel_saved: 'Channel saved. Wi-Fi is reloading.',
+      channel_help: 'Only channels without radar pause (DFS) and without country restrictions are offered. For mesh and roaming all devices should use the same channel.',
       err_window: 'Every window needs at least one day and two different times.',
       err_empty: 'The schedule needs at least one window.',
       confirm_all: 'Both bands now have a schedule. Where the windows overlap, the device is reachable by cable only. Save?',
@@ -89,6 +93,18 @@ export default {
         h('div', { class: 'row' }, h('button', { class: 'primary' }, t('radios.save')))));
     };
 
+    const channelPicker = (radio) => (radio.channels?.length ? h('div', {},
+      h('label', {}, t('radios.channel'), h('select', {
+        onchange: async (e) => {
+          try {
+            await api.call('tppeak.radios', 'set_channel', { radio: radio.id, channel: e.target.value });
+            message.textContent = t('radios.channel_saved');
+            await load();
+          } catch (err) { message.textContent = errorText(err); await load(); }
+        },
+      }, ['auto', ...radio.channels].map((c) => h('option', { value: c, selected: c === radio.channel }, c === 'auto' ? t('radios.channel_auto') : c)))),
+      h('p', { class: 'hint' }, t('radios.channel_help'))) : '');
+
     function draw() {
       const zone = h('select', {
         onchange: async (e) => {
@@ -108,6 +124,7 @@ export default {
             r.schedule.holding && !r.enabled && h('span', { class: 'hint' }, t('radios.holding')),
             h('button', { class: r.enabled ? '' : 'primary', onclick: (e) => toggle(r, e.target) },
               t(r.enabled ? 'radios.turn_off' : 'radios.turn_on'))),
+          channelPicker(r),
           planner(r))) : [h('p', {}, t('radios.none'))]),
         data.time_synced === false ? h('p', { class: 'tile warn' }, t('radios.not_synced')) : '',
         h('section', { class: 'tile' }, h('p', {}, t('radios.clock', { time: data.time || '–' })),

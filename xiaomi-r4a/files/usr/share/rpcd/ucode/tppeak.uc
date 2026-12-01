@@ -7,6 +7,7 @@ import { readfile, access } from 'fs';
 import { connect } from 'ubus';
 import * as v from 'tppeak.validate';
 import * as netmode from 'tppeak.netmode';
+import { ZONES } from 'tppeak.zones';
 import { reboot_later, set_root_password } from 'tppeak.system';
 
 // Auf Modulebene, damit die Verbindung offene Anfragen überlebt.
@@ -51,7 +52,7 @@ const methods = {
 	},
 
 	setup_apply: {
-		args: { mode: '', hostname: '', country: '', ssid: '', wifi_key: '', admin_password: '' },
+		args: { mode: '', hostname: '', country: '', ssid: '', wifi_key: '', admin_password: '', zone: '' },
 		call: function(req) {
 			let a = req.args, uci = cursor();
 			if (configured(uci))
@@ -59,12 +60,19 @@ const methods = {
 			if (!v.mode(a.mode) || !v.hostname(a.hostname) || !v.country(a.country) || !v.ssid(a.ssid) ||
 			    !v.wifi_key(a.wifi_key) || !v.admin_password(a.admin_password) || a.admin_password == a.wifi_key)
 				return { error: 'invalid' };
+			// Zeitzone ist optional (leer = unverändert), sonst nur aus der festen Auswahl
+			if (a.zone != '' && !(a.zone in ZONES))
+				return { error: 'invalid' };
 
 			let system_section = null;
 			uci.foreach('system', 'system', (s) => { system_section ??= s['.name']; });
 			if (!system_section || !setup_wifi(uci, a) || !netmode.apply(uci, a.mode))
 				return { error: 'backend' };
 			uci.set('system', system_section, 'hostname', a.hostname);
+			if (a.zone != '') {
+				uci.set('system', system_section, 'zonename', a.zone);
+				uci.set('system', system_section, 'timezone', ZONES[a.zone]);
+			}
 
 			// Erst das Passwort: schlägt es fehl, wird nichts gespeichert.
 			if (!set_root_password(a.admin_password))

@@ -6,21 +6,21 @@ import { cursor } from 'uci';
 import * as clock from 'tppeak.clock';
 import * as timewindow from 'tppeak.timewindow';
 import * as schedule from 'tppeak.radioschedule';
+import { ZONES } from 'tppeak.zones';
 
 const MAX_WINDOWS = 4;
 
-// Feste Auswahl: so gelangt keine freie Zeichenkette in die Zeitzonen-Einstellung.
-const ZONES = {
-	'Europe/Berlin': 'CET-1CEST,M3.5.0,M10.5.0/3',
-	'Europe/London': 'GMT0BST,M3.5.0/1,M10.5.0',
-	'Europe/Athens': 'EET-2EEST,M3.5.0/3,M10.5.0/4',
-	'UTC': 'UTC0'
+// Wählbare Funkkanäle: nur solche, die in allen Ländern der Länderliste erlaubt sind. Keine DFS-Kanäle (Radarerkennung,
+// Pausen) und keine Kanäle, die nur in manchen Ländern gelten. "auto" überlässt die Wahl dem Gerät.
+const CHANNELS = {
+	'2g': [ '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11' ],
+	'5g': [ '36', '40', '44', '48' ]
 };
 
 function radios(uci) {
 	let list = [];
 	uci.foreach('wireless', 'wifi-device', (s) => {
-		push(list, { id: s['.name'], band: s.band ?? '', enabled: s.disabled != '1' });
+		push(list, { id: s['.name'], band: s.band ?? '', enabled: s.disabled != '1', channel: s.channel ?? 'auto', channels: CHANNELS[s.band] ?? [] });
 	});
 	return list;
 }
@@ -107,6 +107,20 @@ const methods = {
 			return { ok: true };
 		}
 	},
+	set_channel: {
+		args: { radio: '', channel: '' },
+		call: function(req) {
+			let a = req.args, uci = cursor();
+			let radio = filter(radios(uci), (r) => r.id == a.radio)[0];
+			if (!configured(uci) || !radio || type(a.channel) != 'string' || !(a.channel == 'auto' || a.channel in radio.channels))
+				return { error: 'invalid' };
+			uci.set('wireless', a.radio, 'channel', a.channel);
+			uci.commit('wireless');
+			reload_wifi();
+			return { ok: true };
+		}
+	},
+
 	set_timezone: {
 		args: { zone: '' },
 		call: function(req) {

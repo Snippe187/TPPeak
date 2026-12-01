@@ -33,7 +33,7 @@ const security = { enabled: false, threshold: 5, known: ['00:00:5e:00:53:01', '0
 const qos = { enabled: false, down: 0, up: 0, installed: true, priorities: [] };
 const mesh = { roaming: { r: false, k: false, v: false, domain: '' }, usteer: { installed: true, enabled: false, min_snr: 0 } };
 const leases = [];
-const radios = ['2g', '5g'].map((band, i) => ({ id: `radio${i}`, band, enabled: true, schedule: { enabled: false, windows: [], holding: false } }));
+const radios = ['2g', '5g'].map((band, i) => ({ id: `radio${i}`, band, enabled: true, channel: 'auto', channels: band === '2g' ? ['1','2','3','4','5','6','7','8','9','10','11'] : ['36','40','44','48'], schedule: { enabled: false, windows: [], holding: false } }));
 let zone = 'Europe/Berlin';
 const guest = { enabled: false, ssid: '', has_key: false };
 const started = Date.now();
@@ -131,6 +131,12 @@ function rpc([session, object, method, args]) {
     const r = radios.find((x) => x.id === args.radio);
     if (r) Object.assign(r.schedule, { enabled: args.enabled, windows: args.windows });
     return [0, r ? { ok: true } : { error: 'invalid' }];
+  }
+  if (object === 'tppeak.radios' && method === 'set_channel') {
+    const r = radios.find((x) => x.id === args.radio);
+    const okChannel = r && (args.channel === 'auto' || r.channels.includes(args.channel));
+    if (okChannel) r.channel = args.channel;
+    return [0, okChannel ? { ok: true } : { error: 'invalid' }];
   }
   if (object === 'tppeak.radios' && method === 'set_timezone') { zone = args.zone; return [0, { ok: true }]; }
   if (object === 'tppeak.radios' && method === 'set') {
