@@ -355,6 +355,7 @@ expect "802.11r wieder entfernt" "$(uci -q get wireless.default_radio0.ieee80211
 expect "Gruppenkennung wieder entfernt" "$(uci -q get wireless.default_radio0.mobility_domain || echo weg)" 'weg'
 expect "802.11v wieder entfernt" "$(uci -q get wireless.default_radio0.bss_transition || echo weg)" 'weg'
 
+echo "      usteer-Dateien: $(apk info -L usteer 2>/dev/null | grep -E 'bin/|init.d' | tr '\n' ' ')"
 expect "usteer ist installiert" "$(rpc tppeak.mesh get '{}')" '"installed":true'
 expect "usteer: ungültiger Wert abgelehnt" "$(rpc tppeak.mesh set_usteer '{"enabled":true,"min_snr":99}')" 'invalid'
 expect "usteer einschalten" "$(rpc tppeak.mesh set_usteer '{"enabled":true,"min_snr":0}')" '"ok":true'
@@ -387,6 +388,9 @@ expect "Admin-Passwort als WLAN-Schlüssel abgelehnt" "$(rpc tppeak.mesh import_
 ucode -e 'import { readfile } from "fs"; let d = json(readfile("/tmp/mesh.json")); d.ssid = "Gast"; printf("%J", d);' > /tmp/mesh3.json
 expect "Name des Gastnetzes abgelehnt" "$(rpc tppeak.mesh import_group "$(mesh_import /tmp/mesh3.json)")" 'invalid'
 expect "abgelehnte Dateien ändern nichts" "$(uci -q get wireless.default_radio1.ssid)" 'Mesh-Gruppe'
+expect "ursprüngliche Gruppe wieder einlesen" "$(rpc tppeak.mesh import_group "$(mesh_import /tmp/mesh.json)")" '"ok":true'
+expect "WLAN-Name wieder zurück" "$(uci -q get wireless.default_radio1.ssid)" 'Beispielnetz'
+expect "Land wieder zurück" "$(uci -q get wireless.radio0.country)" 'DE'
 keep=$SID; SID=$NONE
 expect "Export ohne Anmeldung gesperrt" "$(rpc tppeak.mesh export_group '{}')" '-32002'
 expect "Import ohne Anmeldung gesperrt" "$(rpc tppeak.mesh import_group '{"content":"x"}')" '-32002'

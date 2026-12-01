@@ -14,7 +14,12 @@ import { access, readfile } from 'fs';
 import * as v from 'tppeak.validate';
 
 const bus = connect();
-const USTEER = '/usr/sbin/usteer';
+// Je nach Version liegt der Dienst unter anderem Namen/Ort; das Init-Skript gibt es immer.
+const USTEER_FILES = [ '/etc/init.d/usteer', '/sbin/usteerd', '/usr/sbin/usteerd', '/usr/sbin/usteer' ];
+
+function usteer_installed() {
+	return length(filter(USTEER_FILES, (f) => access(f))) > 0;
+}
 const MAX_SIZE = 4000;
 
 function main_ifaces(uci) {
@@ -109,7 +114,7 @@ const methods = {
 			return {
 				roaming: roaming_state(uci),
 				usteer: {
-					installed: !!access(USTEER),
+					installed: usteer_installed(),
 					enabled: section != null && uci.get('usteer', section, 'tppeak') == '1',
 					min_snr: +(section ? (uci.get('usteer', section, 'min_snr') ?? 0) : 0)
 				},
@@ -139,7 +144,7 @@ const methods = {
 			if (uci.get('tppeak', 'main', 'configured') != '1' || type(a.enabled) != 'bool' ||
 			    type(a.min_snr) != 'int' || a.min_snr < 0 || a.min_snr > 60)
 				return { error: 'invalid' };
-			if (!access(USTEER))
+			if (!usteer_installed())
 				return { error: 'not_installed' };
 			let section = usteer_section(uci);
 			if (!section) {
