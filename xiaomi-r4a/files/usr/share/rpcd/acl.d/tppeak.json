@@ -6,6 +6,6 @@
 	"tppeak": {
 		"description": "TPPeak Verwaltung",
 		"read": { "ubus": { "tppeak": [ "info" ], "tppeak.devices": [ "list", "history" ], "tppeak.radios": [ "get" ], "tppeak.guest": [ "get" ], "tppeak.status": [ "get" ] } },
-		"write": { "ubus": { "tppeak": [ "setup_apply", "set_mode", "set_admin_password" ], "tppeak.devices": [ "set", "set_allowlist", "sample" ], "tppeak.radios": [ "set" ], "tppeak.guest": [ "set" ], "tppeak.backup": [ "create", "restore" ] } }
+		"write": { "ubus": { "tppeak": [ "setup_apply", "set_mode", "set_admin_password" ], "tppeak.devices": [ "set", "set_allowlist", "sample" ], "tppeak.radios": [ "set", "set_schedule", "set_timezone", "tick" ], "tppeak.guest": [ "set" ], "tppeak.backup": [ "create", "restore" ] } }
 	}
 }

@@ -11,6 +11,7 @@ import wizard from '../files/www/tppeak/js/setup/wizard.js';
 import { checkSetup } from '../files/www/tppeak/js/core/validate.js';
 import { cpuPercent, memoryPercent, bitRate, niceMax, formatRate, formatDuration } from '../files/www/tppeak/js/core/metrics.js';
 import { timeline } from '../files/www/tppeak/js/core/presence.js';
+import { encodeWindow, decodeWindow } from '../files/www/tppeak/js/core/schedule.js';
 import { inspectBackup } from '../files/www/tppeak/js/core/backupfile.js';
 
 const www = fileURLToPath(new URL('../files/www/tppeak', import.meta.url));
@@ -98,4 +99,12 @@ test('Anwesenheitsbalken', () => {
   assert.deepEqual([bars[1].left, bars[1].width], [90, 10]);
   for (const b of bars) assert.ok(b.left >= 0 && b.left + b.width <= 100.0001 && b.width > 0);
   assert.deepEqual(timeline(undefined, now), []);
+});
+
+test('Zeitfenster-Schreibweise', () => {
+  assert.equal(encodeWindow({ days: [5, 1, 1], from: '23:00', to: '06:00' }), '15 23:00-06:00');
+  assert.deepEqual(decodeWindow('15 23:00-06:00'), { days: [1, 5], from: '23:00', to: '06:00' });
+  for (const bad of [{ days: [], from: '01:00', to: '02:00' }, { days: [1], from: '01:00', to: '01:00' }, { days: [8], from: '01:00', to: '02:00' }, { days: [1], from: '24:00', to: '02:00' }, { days: [1], from: '', to: '02:00' }])
+    assert.equal(encodeWindow(bad), null);
+  assert.equal(decodeWindow('x'), null);
 });

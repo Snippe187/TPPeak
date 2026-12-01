@@ -1,0 +1,6 @@
+#!/bin/sh
+# Merkt sich, dass die Uhr per NTP gestellt wurde. Erst dann schalten Zeitpläne.
+# Am Gerät zu prüfen: ob ntpd dieses Ereignis auslöst.
+[ "$ACTION" = stratum ] || [ "$ACTION" = step ] || exit 0
+mkdir -p /tmp/tppeak
+touch /tmp/tppeak/time-ok

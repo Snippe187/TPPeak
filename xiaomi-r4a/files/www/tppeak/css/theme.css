@@ -94,3 +94,16 @@ td input{width:100%;min-width:140px}
 .presence span{position:absolute;top:0;bottom:0;background:var(--orange)}
 .presence-axis{display:flex;justify-content:space-between;font-size:.72rem;color:var(--muted)}
 @media(max-width:600px){.device-head{grid-template-columns:12px minmax(0,1fr) auto}.device-tags{grid-column:2/-1;grid-row:2;justify-content:flex-start}}
+/* WLAN-Bänder */
+.radios{max-width:980px}
+.radio-head h2{margin:0}
+.radio-head button{margin-left:auto}
+.planner{margin-top:12px}
+.planner summary{cursor:pointer;color:var(--sand)}
+.planner label.choice{flex-direction:row;align-items:center}
+.window{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.window label{margin:0}
+.window .row{align-items:flex-end}
+.days{margin-top:10px;gap:6px}
+label.day{flex-direction:row;align-items:center;gap:5px;border:1px solid var(--edge);border-radius:99px;padding:3px 10px;cursor:pointer}
+label.day input{min-height:0;accent-color:var(--orange)}

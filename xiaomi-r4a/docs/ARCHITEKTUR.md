@@ -56,3 +56,13 @@ erreichbar ist. Dann hilft nur Failsafe-Modus oder Werksreset.
 ## Persistenz
 Häufig Wechselndes (Verläufe, Zähler, Blocklisten) gehört nach `/tmp` (RAM). Nur Einstellungen
 und verdichtete Verläufe in den Flash.
+
+## WLAN-Zeitplan
+- Fenster, in denen das Band aus ist, je Funkmodul in `config schedule 'sched_<radio>'` (höchstens 4).
+- cron ruft jede Minute `tppeak.radios tick` auf; geschrieben wird nur bei einem Wechsel.
+- Der Plan schaltet nur wieder ein, was er selbst abgeschaltet hat (`holding`).
+- Geschaltet wird erst, nachdem `/etc/hotplug.d/ntp/90-tppeak` die Uhrzeit bestätigt hat. Ohne
+  Internet bleibt alles, wie es ist, auch ein vom Plan abgeschaltetes Band nach einem Neustart.
+- Zeitzone: feste Auswahl auf der Seite „WLAN-Bänder“ (OpenWrt-Standard ist UTC). Der
+  Einrichtungsassistent setzt sie noch nicht.
+- Am Gerät zu prüfen: NTP-Hotplug-Ereignis, cron, `wifi reload`, Sommerzeitwechsel.

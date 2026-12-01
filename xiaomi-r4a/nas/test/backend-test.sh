@@ -146,6 +146,48 @@ expect "5 GHz einschalten" "$(rpc tppeak.radios set '{"radio":"radio1","enabled"
 expect "5 GHz gespeichert als an" "$(uci -q get wireless.radio1.disabled)" '0'
 expect "fremder Abschnitt abgelehnt" "$(rpc tppeak.radios set '{"radio":"default_radio0","enabled":false}')" 'invalid'
 
+echo "== WLAN-Zeitplan"
+sched() { printf '{"radio":"%s","enabled":%s,"windows":[%s]}\n' "$1" "$2" "$3"; }
+rm -f /tmp/tppeak/time-ok
+expect "ungültiges Fenster abgelehnt" "$(rpc tppeak.radios set_schedule "$(sched radio1 true '"8 23:00-06:00"')")" 'invalid'
+expect "gleiche Uhrzeiten abgelehnt" "$(rpc tppeak.radios set_schedule "$(sched radio1 true '"1 06:00-06:00"')")" 'invalid'
+expect "Plan ohne Fenster abgelehnt" "$(rpc tppeak.radios set_schedule "$(sched radio1 true '')")" 'invalid'
+expect "unbekanntes Funkmodul abgelehnt" "$(rpc tppeak.radios set_schedule "$(sched radio9 true '"1 01:00-02:00"')")" 'invalid'
+expect "Plan speichern" "$(rpc tppeak.radios set_schedule "$(sched radio1 true '"1234567 23:00-06:00"')")" '"ok":true'
+expect "Fenster gespeichert" "$(uci -q get tppeak.sched_radio1.window)" '23:00-06:00'
+expect "ohne bestätigte Uhrzeit schaltet nichts" "$(rpc tppeak.radios tick '{}')" '"changed":false'
+expect "Zeitzone setzen" "$(rpc tppeak.radios set_timezone '{"zone":"Europe/Berlin"}')" '"ok":true'
+expect "Zeitzone gespeichert" "$(uci -q get system.@system[0].timezone)" 'CET-1CEST'
+expect "fremde Zeitzone abgelehnt" "$(rpc tppeak.radios set_timezone '{"zone":"x"}')" 'invalid'
+expect "Gerätezeit wird gemeldet" "$(rpc tppeak.radios get '{}' | grep -cE '"time":"[0-2][0-9]:[0-5][0-9]"')" '1'
+
+cat > /tmp/window-test.uc <<'EOF'
+import * as w from 'tppeak.timewindow';
+let night = [ '5 23:00-06:00' ], day = [ '1 08:00-09:30' ];
+printf("%J", [
+	w.active(night, 5, 22 * 60 + 59), w.active(night, 5, 23 * 60), w.active(night, 6, 5 * 60 + 59), w.active(night, 6, 6 * 60),
+	w.active(night, 6, 23 * 60), w.active(day, 1, 8 * 60 + 8), w.active(day, 1, 9 * 60 + 30), w.active(day, 2, 9 * 60),
+	w.active([ '7 23:00-01:00' ], 1, 30), !!w.parse('1 08:09-09:08'), !!w.parse('21 01:00-02:00')
+]);
+EOF
+expect "Fenster inklusive Tageswechsel und führender Nullen" "$(ucode /tmp/window-test.uc | tr -d ' ')" '[false,true,true,false,false,true,false,false,true,true,false]'
+
+cat > /tmp/step-test.uc <<'EOF'
+import { cursor } from 'uci';
+import * as s from 'tppeak.radioschedule';
+// Änderungen bleiben unbestätigt im Cursor und werden nicht gespeichert
+let uci = cursor(), out = [];
+function state() { push(out, [ uci.get('wireless', 'radio1', 'disabled'), uci.get('tppeak', 'sched_radio1', 'holding') ?? '0' ]); }
+uci.set('wireless', 'radio1', 'disabled', '0');
+s.step(uci, 1, 23 * 60); state();       // Fenster beginnt: aus
+s.step(uci, 2, 7 * 60); state();        // Fenster endet: an
+uci.set('wireless', 'radio1', 'disabled', '1');
+s.step(uci, 2, 23 * 60); s.step(uci, 3, 7 * 60); state();   // von Hand aus bleibt aus
+printf("%J", out);
+EOF
+expect "Zeitplan schaltet nur selbst Abgeschaltetes wieder ein" "$(ucode /tmp/step-test.uc | tr -d ' ')" '[["1","1"],["0","0"],["1","0"]]'
+expect "Plan abschalten" "$(rpc tppeak.radios set_schedule "$(sched radio1 false '')")" '"ok":true'
+
 echo "== Gastnetz"
 guest() { printf '{"enabled":%s,"ssid":"%s","key":"%s"}\n' "$1" "$2" "$3"; }
 GKEY='container-test-gast'

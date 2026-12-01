@@ -15,7 +15,8 @@ const devices = [
   { mac: '00:00:5e:00:53:03', ip: '', hostname: '', online: false, alias: 'Beispiel-TV', category: 'tv', policy: 'allow' },
 ];
 let allowOnly = false;
-const radios = [{ id: 'radio0', band: '2g', enabled: true }, { id: 'radio1', band: '5g', enabled: true }];
+const radios = ['2g', '5g'].map((band, i) => ({ id: `radio${i}`, band, enabled: true, schedule: { enabled: false, windows: [], holding: false } }));
+let zone = 'Europe/Berlin';
 const guest = { enabled: false, ssid: '', has_key: false };
 const started = Date.now();
 const counters = { total: 0, busy: 0, rx: 0, tx: 0 };
@@ -46,7 +47,16 @@ function rpc([session, object, method, args]) {
   if (object === 'tppeak' && method === 'setup_apply') { info.configured = true; info.mode = args.mode; return [0, { ok: true }]; }
   if (object === 'tppeak' && method === 'set_mode') { info.mode = args.mode; return [0, { ok: true }]; }
   if (object === 'tppeak' && method === 'set_admin_password') return [0, { ok: true }];
-  if (object === 'tppeak.radios' && method === 'get') return [0, { radios }];
+  if (object === 'tppeak.radios' && method === 'get') {
+    const time = new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+    return [0, { radios, time, time_synced: true, zone, zones: ['Europe/Berlin', 'Europe/London', 'Europe/Athens', 'UTC'] }];
+  }
+  if (object === 'tppeak.radios' && method === 'set_schedule') {
+    const r = radios.find((x) => x.id === args.radio);
+    if (r) Object.assign(r.schedule, { enabled: args.enabled, windows: args.windows });
+    return [0, r ? { ok: true } : { error: 'invalid' }];
+  }
+  if (object === 'tppeak.radios' && method === 'set_timezone') { zone = args.zone; return [0, { ok: true }]; }
   if (object === 'tppeak.radios' && method === 'set') {
     const r = radios.find((x) => x.id === args.radio);
     if (r) r.enabled = args.enabled;
