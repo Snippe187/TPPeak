@@ -170,7 +170,13 @@ expect "Hauptnetz unverändert" "$(uci -q get wireless.default_radio0.ssid)" 'Be
 answer=$(rpc tppeak.guest get '{}')
 case "$answer" in *"$GKEY"*) fail "Schlüssel wird nicht ausgegeben" "enthalten" ;; *'"enabled":true'*) pass "Schlüssel wird nicht ausgegeben" ;; *) fail "Schlüssel wird nicht ausgegeben" "$answer" ;; esac
 # Prüft nur, ob fw4 die Regel in den Regelsatz übernimmt, nicht den echten Datenverkehr
-expect "fw4 übernimmt die Sperrregel" "$(fw4 print 2>&1)" 'TPPeak-Guest-no-private'
+# Ohne netifd kennt fw4 keine Geräte. Nur für diese Prüfung vorgeben und danach verwerfen.
+uci set firewall.tppeak_guest_zone.device='br-guest'
+uci set firewall.@zone[1].device='wan'
+ruleset=$(fw4 print 2>/dev/null)
+uci revert firewall
+expect "fw4 übernimmt die Sperrregel" "$ruleset" 'TPPeak-Guest-no-private'
+echo "$ruleset" | grep 'TPPeak-Guest' | sed 's/^[[:space:]]*/      Regel: /'
 expect "Gastnetz ausschalten" "$(rpc tppeak.guest set "$(guest false '' '')")" '"ok":true'
 expect "Gast-WLAN aus" "$(uci -q get wireless.guest_radio0.disabled)" '1'
 expect "wieder ein mit gespeichertem Schlüssel" "$(rpc tppeak.guest set "$(guest true Gast '')")" '"ok":true'

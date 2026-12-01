@@ -49,7 +49,7 @@ export function status(uci) {
 			result.enabled = true;
 	});
 	return result;
-}
+};
 
 export function stored_key(uci) {
 	let key = '';

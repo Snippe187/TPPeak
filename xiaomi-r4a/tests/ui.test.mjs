@@ -32,6 +32,18 @@ test('nichts unter files/ wird durch .gitignore verschluckt', () => {
   assert.equal(ignored.trim(), '');
 });
 
+test('ucode: jede exportierte Funktion endet mit "};"', () => {
+  const dir = fileURLToPath(new URL('../files/usr/share', import.meta.url));
+  for (const file of walk(dir).filter((f) => f.endsWith('.uc'))) {
+    for (const block of readFileSync(file, 'utf8').split(/^export function /m).slice(1)) {
+      const first = block.split('\n')[0];
+      // Einzeiler enden in der ersten Zeile, sonst zählt die erste "}" ganz links.
+      const end = first.endsWith('{') ? (block.match(/^\}.*$/m)?.[0] ?? '') : first;
+      assert.ok(end.endsWith('};'), `${file}: export function ${block.split('(')[0]} ohne Semikolon`);
+    }
+  }
+});
+
 test('kein innerHTML und Verwandte (fremde Gerätenamen)', () => {
   for (const f of walk(www).filter((f) => f.endsWith('.js')))
     assert.doesNotMatch(readFileSync(f, 'utf8'), /innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(/, f);
