@@ -232,3 +232,11 @@ Die Zeitzone steht weiterhin bei den WLAN-Bändern (`tppeak.radios set_timezone`
 - **Funkkanäle:** `tppeak.radios set_channel` (`auto` oder ein Kanal aus einer festen Liste je Band: 2,4 GHz Kanal 1–11, 5 GHz
   Kanal 36–48). DFS-Kanäle (Radarpause) und Kanäle mit Länderbeschränkung werden bewusst nicht angeboten. Beim Wechsel wird das
   WLAN neu geladen. Bei Mesh und Roaming sollten alle Geräte denselben Kanal nutzen.
+
+### Anwendungsprofile (QoS)
+Drei feste Profile (Anrufe und Videokonferenzen, Online-Spiele, Tauschbörsen), je auf Aus, Hoch oder Niedrig stellbar
+(`tppeak.qos set_app`, uci-Option `tppeak.qos.app_<id>`). Umsetzung wie beim Geräte-Vorrang: fw4-Regel mit Ziel `DSCP` (EF bzw. CS1)
+für `lan -> wan`, erkannt **nur über Protokoll und Zielport** (Listen in `qos.uc`, `APPS`). Das ist eine grobe Näherung: Viele Programme
+nutzen wechselnde oder verschlüsselte Ports und werden nicht erfasst; Verkehr beim Herunterladen lässt sich nicht je Anwendung
+priorisieren. Reihenfolge der Regeln: erst Profile, dann Geräte-Vorrang (die spätere Markierung gewinnt, ein Geräte-Vorrang gilt also
+vor allen Profilen). Die Portlisten sind aus allgemeinem Wissen zusammengestellt und nicht gegen die Hersteller geprüft.

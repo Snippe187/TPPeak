@@ -28,7 +28,7 @@ const methods = {
 	get: {
 		call: function() {
 			let uci = cursor();
-			return { mode: mode(uci), installed: qos.installed(), ...qos.settings(uci), priorities: qos.priorities(uci) };
+			return { mode: mode(uci), installed: qos.installed(), ...qos.settings(uci), priorities: qos.priorities(uci), apps: qos.apps(uci) };
 		}
 	},
 
@@ -48,6 +48,23 @@ const methods = {
 			uci.set('tppeak', 'qos', 'enabled', a.enabled ? '1' : '0');
 			uci.set('tppeak', 'qos', 'down', '' + a.down);
 			uci.set('tppeak', 'qos', 'up', '' + a.up);
+			save_and_reload(uci);
+			return { ok: true };
+		}
+	},
+
+	set_app: {
+		args: { app: '', priority: '' },
+		call: function(req) {
+			let a = req.args, uci = cursor();
+			if (uci.get('tppeak', 'main', 'configured') != '1' || type(a.app) != 'string' || !(a.app in keys(qos.APPS)) ||
+			    !(a.priority in [ 'off', 'high', 'low' ]))
+				return { error: 'invalid' };
+			uci.set('tppeak', 'qos', 'qos');
+			if (a.priority == 'off')
+				uci.delete('tppeak', 'qos', `app_${a.app}`);
+			else
+				uci.set('tppeak', 'qos', `app_${a.app}`, a.priority);
 			save_and_reload(uci);
 			return { ok: true };
 		}

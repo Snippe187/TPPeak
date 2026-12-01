@@ -9,6 +9,15 @@
 import { access } from 'fs';
 
 export const RULE_PREFIX = 'tppeak_qos_';
+
+// Anwendungsprofile: Erkennung NUR über Protokoll und Zielport beim Hochladen. Viele Programme nutzen wechselnde oder
+// verschlüsselte Ports und werden so nicht erkannt; die Listen sind eine grobe Näherung, keine Verkehrsanalyse.
+// Die Reihenfolge ist fest: bei überlappenden Ports gilt das spätere Profil, ein Geräte-Vorrang gilt vor allen Profilen.
+export const APPS = {
+	calls: { proto: [ 'udp' ], ports: [ '3478-3481', '5060-5061', '8801-8810', '19302-19309' ] },
+	games: { proto: [ 'udp' ], ports: [ '3074', '4380', '27015-27030' ] },
+	filesharing: { proto: [ 'tcp', 'udp' ], ports: [ '6881-6889' ] }
+};
 const DSCP = { high: 'EF', low: 'CS1' };
 const INIT = '/etc/init.d/sqm';
 
@@ -22,6 +31,16 @@ export function priorities(uci) {
 		if (s.priority in [ 'high', 'low' ])
 			push(list, { mac: s.mac, priority: s.priority });
 	});
+	return list;
+};
+
+// Gewählter Vorrang je Anwendung: off, high oder low
+export function apps(uci) {
+	let list = [];
+	for (let id in keys(APPS)) {
+		let p = uci.get('tppeak', 'qos', `app_${id}`);
+		push(list, { id, proto: APPS[id].proto, ports: APPS[id].ports, priority: p in [ 'high', 'low' ] ? p : 'off' });
+	}
 	return list;
 };
 
@@ -87,6 +106,15 @@ export function apply(uci) {
 
 	if (!active)
 		return;
+	for (let app in apps(uci)) {
+		if (app.priority == 'off')
+			continue;
+		let name = `${RULE_PREFIX}app_${app.id}`;
+		uci.set('firewall', name, 'rule');
+		for (let key, value in { name: 'TPPeak-QoS-App', src: 'lan', dest: 'wan', proto: app.proto, dest_port: app.ports, target: 'DSCP', set_dscp: DSCP[app.priority] })
+			uci.set('firewall', name, key, value);
+	}
+	// Geräte-Vorrang zuletzt: spätere Regeln überschreiben die Markierung der Profile
 	for (let p in priorities(uci)) {
 		let name = RULE_PREFIX + replace(p.mac, /:/g, '');
 		uci.set('firewall', name, 'rule');

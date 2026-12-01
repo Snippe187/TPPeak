@@ -21,7 +21,10 @@ export default {
       err_rate: 'Bitte ganze Zahlen von 1 bis 10000 eintragen.',
       devices: 'Geräte', priority: 'Vorrang beim Hochladen', p_none: 'Normal', p_high: 'Hoch', p_low: 'Niedrig',
       saved_priority: 'Gespeichert.', priority_note: 'Hoch: deine Daten werden beim Hochladen zuerst gesendet (Telefonie, Videokonferenz). Niedrig: Hintergrund-Uploads weichen allem anderen. Beim Herunterladen lässt sich nicht je Gerät bevorzugen, dort wird gleichmäßig verteilt.',
-      apps: 'Anwendungsprofile (z. B. nur Videokonferenzen bevorzugen) folgen später.',
+      apps_title: 'Anwendungen', apps_intro: 'Bevorzuge oder bremse bestimmte Arten von Verkehr beim Hochladen, für alle Geräte.',
+      apps_note: 'Erkannt wird nur über Protokoll und Port. Viele Programme nutzen wechselnde oder verschlüsselte Ports und werden so nicht erfasst. Ein Vorrang für ein einzelnes Gerät gilt vor diesen Profilen.',
+      app_calls: 'Anrufe und Videokonferenzen', app_games: 'Online-Spiele', app_filesharing: 'Tauschbörsen (Torrent)',
+      a_off: 'Aus', a_high: 'Hoch', a_low: 'Niedrig', ports: 'Ports',
       need_on: 'Die Vorrang-Einstellungen wirken erst, wenn die Priorisierung eingeschaltet ist.', no_devices: 'Keine Geräte gefunden.',
     },
     en: {
@@ -36,7 +39,10 @@ export default {
       err_rate: 'Please enter whole numbers from 1 to 10000.',
       devices: 'Devices', priority: 'Upload priority', p_none: 'Normal', p_high: 'High', p_low: 'Low',
       saved_priority: 'Saved.', priority_note: 'High: your data is sent first when uploading (calls, video conferences). Low: background uploads give way to everything else. Downloads cannot be prioritised per device, they are shared evenly.',
-      apps: 'Application profiles (e.g. favour only video conferences) will follow later.',
+      apps_title: 'Applications', apps_intro: 'Favour or hold back certain kinds of traffic when uploading, for all devices.',
+      apps_note: 'Detection is by protocol and port only. Many programs use changing or encrypted ports and are not caught. A priority set for a single device takes precedence over these profiles.',
+      app_calls: 'Calls and video conferences', app_games: 'Online games', app_filesharing: 'File sharing (torrent)',
+      a_off: 'Off', a_high: 'High', a_low: 'Low', ports: 'Ports',
       need_on: 'The priority settings only take effect once prioritisation is turned on.', no_devices: 'No devices found.',
     },
   },
@@ -100,6 +106,24 @@ export default {
       !data.enabled && !blocked && h('p', { class: 'hint' }, t('qos.need_on')),
       h('p', { class: 'hint' }, t('qos.priority_note')),
       ...rows,
-      h('p', { class: 'hint' }, t('qos.apps'))));
+      h('h3', { class: 'section-title' }, t('qos.apps_title')),
+      h('p', {}, t('qos.apps_intro')),
+      ...(data.apps ?? []).map((a) => h('article', { class: 'device' }, h('div', { class: 'device-head static' },
+        h('span', { class: 'device-main' }, h('strong', {}, t(`qos.app_${a.id}`)),
+          h('span', { class: 'hint' }, `${a.proto.join('/').toUpperCase()} · ${t('qos.ports')} ${a.ports.join(', ')}`)),
+        h('span', { class: 'device-tags' }, (() => {
+          const select = h('select', {
+            'aria-label': t(`qos.app_${a.id}`), disabled: blocked || !data.installed,
+            onchange: async () => {
+              try {
+                await api.call('tppeak.qos', 'set_app', { app: a.id, priority: select.value });
+                a.priority = select.value;
+                message.textContent = t('qos.saved_priority');
+              } catch (e) { fail(e); select.value = a.priority; }
+            },
+          }, ['off', 'high', 'low'].map((p) => h('option', { value: p, selected: p === a.priority }, t(`qos.a_${p}`))));
+          return select;
+        })())))),
+      h('p', { class: 'hint' }, t('qos.apps_note'))));
   },
 };

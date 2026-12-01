@@ -30,7 +30,11 @@ const backupTarget = { settings: { weekly: false, host: '', share: '', dir: '', 
 const CATEGORIES = { social: ['facebook.com', 'instagram.com', 'tiktok.com', 'snapchat.com'], video: ['youtube.com', 'netflix.com', 'twitch.tv'], games: ['steampowered.com', 'roblox.com'], chat: ['discord.com', 'whatsapp.com'] };
 const adblock = { enabled: false, sources: [], own: [], allow: [], count: 0, updated: 0, error: null, running: false };
 const security = { enabled: false, threshold: 5, known: ['00:00:5e:00:53:01', '00:00:5e:00:53:03'] };
-const qos = { enabled: false, down: 0, up: 0, installed: true, priorities: [] };
+const qos = { enabled: false, down: 0, up: 0, installed: true, priorities: [], apps: [
+  { id: 'calls', proto: ['udp'], ports: ['3478-3481', '5060-5061', '8801-8810', '19302-19309'], priority: 'off' },
+  { id: 'games', proto: ['udp'], ports: ['3074', '4380', '27015-27030'], priority: 'off' },
+  { id: 'filesharing', proto: ['tcp', 'udp'], ports: ['6881-6889'], priority: 'off' },
+] };
 const mesh = { roaming: { r: false, k: false, v: false, domain: '' }, usteer: { installed: true, enabled: false, min_snr: 0 } };
 const leases = [];
 const radios = ['2g', '5g'].map((band, i) => ({ id: `radio${i}`, band, enabled: true, channel: 'auto', channels: band === '2g' ? ['1','2','3','4','5','6','7','8','9','10','11'] : ['36','40','44','48'], schedule: { enabled: false, windows: [], holding: false } }));
@@ -227,6 +231,11 @@ function rpc([session, object, method, args]) {
     if (args.enabled && info.mode !== 'router') return [0, { error: 'router_only' }];
     Object.assign(qos, { enabled: args.enabled, down: args.down, up: args.up });
     return [0, { ok: true }];
+  }
+  if (object === 'tppeak.qos' && method === 'set_app') {
+    const a = qos.apps.find((x) => x.id === args.app);
+    if (a && ['off', 'high', 'low'].includes(args.priority)) a.priority = args.priority;
+    return [0, a ? { ok: true } : { error: 'invalid' }];
   }
   if (object === 'tppeak.qos' && method === 'set_priority') {
     qos.priorities = qos.priorities.filter((p) => p.mac !== args.mac);
