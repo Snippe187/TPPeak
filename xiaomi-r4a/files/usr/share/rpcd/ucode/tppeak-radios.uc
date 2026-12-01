@@ -3,12 +3,10 @@
 'use strict';
 
 import { cursor } from 'uci';
-import { popen, access } from 'fs';
+import * as clock from 'tppeak.clock';
 import * as timewindow from 'tppeak.timewindow';
 import * as schedule from 'tppeak.radioschedule';
 
-// Wird von /etc/hotplug.d/ntp/90-tppeak angelegt
-const TIME_OK = '/tmp/tppeak/time-ok';
 const MAX_WINDOWS = 4;
 
 // Feste Auswahl: so gelangt keine freie Zeichenkette in die Zeitzonen-Einstellung.
@@ -33,17 +31,6 @@ function system_section(uci) {
 	return found;
 }
 
-// Ortszeit über "date" mit der eingestellten Zeitzone: unabhängig davon, wann rpcd gestartet wurde.
-// Feste Befehlszeile; der uci-Wert wird nur als Inhalt der Variablen eingesetzt.
-function clock() {
-	let p = popen('TZ="$(uci -q get system.@system[0].timezone)" date "+%u %H %M"', 'r');
-	if (!p)
-		return null;
-	let f = split(trim(p.read('all') ?? ''), ' ');
-	p.close();
-	return length(f) == 3 ? { day: int(f[0], 10), minute: int(f[1], 10) * 60 + int(f[2], 10), text: `${f[1]}:${f[2]}` } : null;
-}
-
 function reload_wifi() {
 	// Verzögert, damit die Antwort auch Clients auf diesem Band noch erreicht
 	system('(sleep 2; wifi reload) >/dev/null 2>&1 &');
@@ -51,9 +38,9 @@ function reload_wifi() {
 
 // Zeitpläne anwenden. Ohne bestätigte Uhrzeit passiert nichts.
 function run_schedule() {
-	if (!access(TIME_OK))
+	if (!clock.synced())
 		return false;
-	let now = clock(), uci = cursor();
+	let now = clock.now(), uci = cursor();
 	if (!now || !schedule.step(uci, now.day, now.minute))
 		return false;
 	uci.commit('wireless');
@@ -73,11 +60,11 @@ function known(uci, radio) {
 const methods = {
 	get: {
 		call: function() {
-			let uci = cursor(), section = system_section(uci), now = clock();
+			let uci = cursor(), section = system_section(uci), now = clock.now();
 			return {
 				radios: map(radios(uci), (r) => ({ ...r, schedule: schedule.get(uci, r.id) })),
 				time: now?.text ?? '',
-				time_synced: !!access(TIME_OK),
+				time_synced: clock.synced(),
 				zone: uci.get('system', section, 'zonename') ?? 'UTC',
 				zones: keys(ZONES)
 			};

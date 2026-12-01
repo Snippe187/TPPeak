@@ -20,6 +20,8 @@ const devices = [
   { mac: '00:00:5e:00:53:08', ip: '192.168.3.101', hostname: 'gast-handy', online: true, link: '2g', guest: true, category: 'phone', policy: 'none', alias: '' },
 ];
 let allowOnly = false;
+const parental = { profiles: [] };
+const CATEGORIES = { social: ['facebook.com', 'instagram.com', 'tiktok.com', 'snapchat.com'], video: ['youtube.com', 'netflix.com', 'twitch.tv'], games: ['steampowered.com', 'roblox.com'], chat: ['discord.com', 'whatsapp.com'] };
 const adblock = { enabled: false, sources: [], own: [], allow: [], count: 0, updated: 0, error: null, running: false };
 const security = { enabled: false, threshold: 5, known: ['00:00:5e:00:53:01', '00:00:5e:00:53:03'] };
 const qos = { enabled: false, down: 0, up: 0, installed: true, priorities: [] };
@@ -151,6 +153,20 @@ function rpc([session, object, method, args]) {
     return [0, { ok: true }];
   }
   if (object === 'tppeak.adblock' && method === 'update') { Object.assign(adblock, { running: true, finish: Date.now() + 5000 }); return [0, { ok: true }]; }
+  if (object === 'tppeak.parental' && method === 'get') {
+    return [0, { mode: info.mode, sites_supported: true, profiles: parental.profiles, categories: Object.entries(CATEGORIES).map(([id, domains]) => ({ id, domains })),
+      time: new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }), time_synced: true, max_profiles: 4, max_macs: 20, max_domains: 100, max_windows: 4 }];
+  }
+  if (object === 'tppeak.parental' && method === 'set_profile') {
+    if (parental.profiles.some((p) => p.id !== args.id && p.macs.some((m) => args.macs.includes(m)))) return [0, { error: 'mac_taken' }];
+    const id = args.id || `profile_${parental.profiles.length + 1}`;
+    const next = { id, name: args.name, enabled: args.enabled, macs: args.macs, categories: args.categories, domains: args.domains, pause: args.pause, paused: false, manual: false };
+    const i = parental.profiles.findIndex((p) => p.id === id);
+    if (i >= 0) { next.manual = parental.profiles[i].manual; parental.profiles[i] = next; } else parental.profiles.push(next);
+    return [0, { ok: true, id }];
+  }
+  if (object === 'tppeak.parental' && method === 'delete_profile') { parental.profiles = parental.profiles.filter((p) => p.id !== args.id); return [0, { ok: true }]; }
+  if (object === 'tppeak.parental' && method === 'set_pause') { const p = parental.profiles.find((x) => x.id === args.id); if (p) p.manual = args.paused; return [0, { ok: true }]; }
   return [3];
 }
 

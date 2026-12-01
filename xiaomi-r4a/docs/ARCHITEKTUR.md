@@ -133,3 +133,21 @@ Liste aktiv.
   DNS-over-HTTPS umgehen den Blocker; keine Statistik über Blockierungen; Liste nach Neustart zunächst leer.
 - **Am Gerät zu prüfen:** `addnhosts` mit fehlender Datei beim Start, Speicherbedarf und Ladezeit auf dem MT7621,
   ob `ucode` als eigenständiges Programm die Module findet.
+
+## Kindersicherung
+Profile (`config profile 'profile_<n>'`, höchstens 4) mit Geräten (MAC), Kategorien, eigenen Domains und
+Pausen-Zeitfenstern. Nur im Router-Modus.
+- **Internet-Pause:** fw4-Regel `TPPeak-Kids-Pause` (Quelle lan, Ziel wan) für die Geräte des Profils; aktiv
+  im Zeitfenster (cron-Prüfung jede Minute über `tppeak.parental tick`, erst nach NTP-Abgleich) oder von Hand.
+- **Webseiten/Kategorien:** `dnsmasq-full` trägt die Adressen gesperrter Domains (mit Unterdomains) in nft-Mengen
+  der Firewall ein (`config ipset` in `dhcp` und `firewall`, je Profil und Adressfamilie); eine Regel lehnt
+  Verbindungen der Geräte zu diesen Adressen ab. Mengen laufen nach 6 Stunden ab und werden bei der nächsten
+  Namensauflösung neu gefüllt.
+- Die Kategorien (Soziale Netzwerke, Video, Spiele, Chat) sind kleine Beispiellisten im Code. Es gibt bewusst
+  keine Liste für Erwachseneninhalte: eine geprüfte Quelle liegt nicht vor.
+- Die Zeitfenster-Bausteine (`timewindow.uc`, `clock.uc`, `core/windows.js`) teilen sich WLAN-Bänder und
+  Kindersicherung.
+- **Grenzen:** gesperrt werden Adressen, nicht Webseiten (gemeinsam genutzte Adressen werden mitgesperrt, Anbieter
+  ändern Domains); eigenes DNS, DNS-over-HTTPS, VPN und wechselnde MAC-Adressen umgehen die Sperre.
+- **Am Gerät zu prüfen:** ob dnsmasq die Mengen füllt (Name, Familie, Reihenfolge beim Start), ob die Regeln
+  greifen, Verhalten beim Neuladen der Firewall, Sommerzeit-Wechsel.

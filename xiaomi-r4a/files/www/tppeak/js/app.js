@@ -5,9 +5,11 @@ import { errorText } from './core/errors.js';
 import core from './i18n/core.js';
 import modules from './modules/registry.js';
 import wizard from './setup/wizard.js';
+import windows from './i18n/windows.js';
 
 register('core', core);
 register('setup', wizard.strings);
+register('windows', windows);
 for (const m of modules) register(m.id, m.strings);
 initLang();
 

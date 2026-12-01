@@ -453,6 +453,92 @@ expect "Markierungen im AP-Modus entfernt" "$(uci show firewall | grep -c tppeak
 rpc tppeak.qos set_priority "$(prio $Q2 none)" >/dev/null
 rpc tppeak.qos set "$(qosset false 50 10)" >/dev/null
 
+echo "== Kindersicherung"
+prof() { printf '{"id":"%s","name":"%s","enabled":%s,"macs":[%s],"categories":[%s],"domains":[%s],"pause":[%s]}\n' "$1" "$2" "$3" "$4" "$5" "$6" "$7"; }
+K1='00:00:5e:00:53:61'; K2='00:00:5e:00:53:62'
+keep=$SID; SID=$NONE
+expect "Kindersicherung ohne Anmeldung gesperrt" "$(rpc tppeak.parental get '{}')" '-32002'
+SID=$keep
+expect "AP-Modus: Profil nicht möglich" "$(rpc tppeak.parental set_profile "$(prof '' Kind true "\"$K1\"" '' '' '')")" 'router_only'
+expect "AP-Modus wird gemeldet" "$(rpc tppeak.parental get '{}')" '"mode":"ap"'
+rpc tppeak set_mode '{"mode":"router"}' >/dev/null
+expect "Webseiten-Sperren verfügbar (dnsmasq-full)" "$(rpc tppeak.parental get '{}')" '"sites_supported":true'
+expect "keine Profile am Anfang" "$(rpc tppeak.parental get '{}')" '"profiles":[]'
+expect "leerer Name abgelehnt" "$(rpc tppeak.parental set_profile "$(prof '' '' true "\"$K1\"" '' '' '')")" 'invalid'
+expect "ungültige MAC abgelehnt" "$(rpc tppeak.parental set_profile "$(prof '' Kind true '"zz"' '' '' '')")" 'invalid'
+expect "unbekannte Kategorie abgelehnt" "$(rpc tppeak.parental set_profile "$(prof '' Kind true "\"$K1\"" '"erfunden"' '' '')")" 'invalid'
+expect "ungültige Domain abgelehnt" "$(rpc tppeak.parental set_profile "$(prof '' Kind true "\"$K1\"" '' '"kein domain"' '')")" 'invalid'
+expect "ungültiges Zeitfenster abgelehnt" "$(rpc tppeak.parental set_profile "$(prof '' Kind true "\"$K1\"" '' '' '"9 21:00-07:00"')")" 'invalid'
+expect "unbekanntes Profil abgelehnt" "$(rpc tppeak.parental set_profile "$(prof profile_9 Kind true "\"$K1\"" '' '' '')")" 'invalid'
+expect "bis hier nichts gespeichert" "$(uci show tppeak | grep -c '=profile')" '0'
+expect "Profil anlegen" "$(rpc tppeak.parental set_profile "$(prof '' Kind true "\"$K1\"" '"social"' '"spielseite.example"' '"12345 21:00-07:00"')")" '"id":"profile_1"'
+expect "Gerät gespeichert" "$(uci -q get tppeak.profile_1.mac)" "$K1"
+expect "Kategorie gespeichert" "$(uci -q get tppeak.profile_1.category)" 'social'
+expect "Zeitfenster gespeichert" "$(uci -q get tppeak.profile_1.pause)" '21:00-07:00'
+expect "Menge für IPv4" "$(uci -q get firewall.tppeak_kids_p1_4_set.family)" 'ipv4'
+expect "Menge für IPv6" "$(uci -q get firewall.tppeak_kids_p1_6_set.family)" 'ipv6'
+expect "Menge vergleicht die Zieladresse" "$(uci -q get firewall.tppeak_kids_p1_4_set.match)" 'dest_ip'
+expect "Einträge verfallen" "$(uci -q get firewall.tppeak_kids_p1_4_set.timeout)" '21600'
+expect "Sperrregel nur für das Gerät" "$(uci -q get firewall.tppeak_kids_p1_4_rule.src_mac)" "$K1"
+expect "Sperrregel nutzt die Menge" "$(uci -q get firewall.tppeak_kids_p1_4_rule.ipset)" 'tppeak_kids_p1_4 dest'
+expect "Sperrregel lehnt ab" "$(uci -q get firewall.tppeak_kids_p1_4_rule.target)" 'REJECT'
+expect "dnsmasq trägt Adressen ein (Kategorie)" "$(uci -q get dhcp.tppeak_kids_p1_4_dns.domain)" 'facebook.com'
+expect "dnsmasq trägt Adressen ein (eigene Domain)" "$(uci -q get dhcp.tppeak_kids_p1_6_dns.domain)" 'spielseite.example'
+expect "dnsmasq-Abschnitt nennt die Menge" "$(uci -q get dhcp.tppeak_kids_p1_6_dns.name)" 'tppeak_kids_p1_6'
+expect "noch keine Pause aktiv" "$(uci -q get firewall.tppeak_kids_p1_pause || echo keine)" 'keine'
+uci set firewall.@zone[0].device='br-lan'
+uci set firewall.@zone[1].device='wan'
+ruleset=$(fw4 print 2>/dev/null)
+uci revert firewall
+expect "fw4 kennt die IPv4-Menge" "$ruleset" 'set tppeak_kids_p1_4'
+expect "fw4 kennt die IPv6-Menge" "$ruleset" 'set tppeak_kids_p1_6'
+expect "fw4 prüft die Menge" "$ruleset" '@tppeak_kids_p1_4'
+expect "fw4 prüft das Gerät" "$ruleset" "$K1"
+echo "$ruleset" | grep -E 'tppeak_kids_p1_4|TPPeak-Kids' | head -6 | sed 's/^[[:space:]]*/      Regel: /'
+expect "von Hand pausieren" "$(rpc tppeak.parental set_pause '{"id":"profile_1","paused":true}')" '"ok":true'
+expect "Pause-Regel vorhanden" "$(uci -q get firewall.tppeak_kids_p1_pause.src_mac)" "$K1"
+expect "Pause sperrt Richtung Internet" "$(uci -q get firewall.tppeak_kids_p1_pause.dest)" 'wan'
+uci set firewall.@zone[0].device='br-lan'
+uci set firewall.@zone[1].device='wan'
+expect "fw4 enthält die Pause-Regel" "$(fw4 print 2>/dev/null)" 'TPPeak-Kids-Pause'
+uci revert firewall
+expect "Pause beenden" "$(rpc tppeak.parental set_pause '{"id":"profile_1","paused":false}')" '"ok":true'
+expect "Pause-Regel entfernt" "$(uci -q get firewall.tppeak_kids_p1_pause || echo keine)" 'keine'
+expect "Gerät nur in einem Profil" "$(rpc tppeak.parental set_profile "$(prof '' Zweit true "\"$K1\"" '' '' '')")" 'mac_taken'
+expect "zweites Profil ohne Sperren" "$(rpc tppeak.parental set_profile "$(prof '' Zweit true "\"$K2\"" '' '' '"6 10:00-12:00"')")" '"id":"profile_2"'
+expect "ohne Sperren keine Menge" "$(uci -q get firewall.tppeak_kids_p2_4_set || echo keine)" 'keine'
+expect "ohne bestätigte Uhrzeit schaltet nichts" "$(rm -f /tmp/tppeak/time-ok; rpc tppeak.parental tick '{}')" '"changed":false'
+
+cat > /tmp/parental-test.uc <<'EOF'
+import { cursor } from 'uci';
+import * as p from 'tppeak.parental';
+let uci = cursor(), out = [];
+function state(id) { return uci.get('tppeak', id, 'paused') ?? '0'; }
+// Änderungen bleiben unbestätigt im Cursor
+p.step(uci, 1, 20 * 60 + 59); push(out, state('profile_1'));   // vor dem Fenster
+p.step(uci, 1, 21 * 60);      push(out, state('profile_1'));   // Fenster beginnt (Montag 21:00)
+p.step(uci, 2, 6 * 60 + 59);  push(out, state('profile_1'));   // noch im Fenster (über Mitternacht)
+p.step(uci, 2, 7 * 60);       push(out, state('profile_1'));   // Fenster endet
+p.step(uci, 6, 23 * 60);      push(out, state('profile_1'));   // Samstag: Fenster gilt nur Mo-Fr
+p.step(uci, 6, 10 * 60 + 30); push(out, state('profile_2'));   // zweites Profil: Samstag 10:30
+printf("%J", out);
+EOF
+expect "Pausen folgen dem Zeitplan (auch über Mitternacht, nur an den Tagen)" "$(ucode /tmp/parental-test.uc | tr -d ' \n')" '["0","1","1","0","0","1"]'
+
+expect "Profil ausschalten" "$(rpc tppeak.parental set_profile "$(prof profile_1 Kind false "\"$K1\"" '"social"' '"spielseite.example"' '"12345 21:00-07:00"')")" '"ok":true'
+expect "ausgeschaltet: keine Sperren" "$(uci show firewall | grep -c 'tppeak_kids_p1')" '0'
+expect "ausgeschaltet: keine dnsmasq-Einträge" "$(uci show dhcp | grep -c 'tppeak_kids_p1')" '0'
+expect "Profil bleibt gespeichert" "$(uci -q get tppeak.profile_1.name)" 'Kind'
+rpc tppeak.parental set_profile "$(prof profile_1 Kind true "\"$K1\"" '"social"' '' '')" >/dev/null
+expect "Wechsel auf AP entfernt alle Sperren" "$(rpc tppeak set_mode '{"mode":"ap"}'; uci show firewall | grep -c tppeak_kids)" '0'
+expect "Profile bleiben dabei erhalten" "$(uci show tppeak | grep -c '=profile')" '2'
+rpc tppeak set_mode '{"mode":"router"}' >/dev/null
+expect "Profil löschen" "$(rpc tppeak.parental delete_profile '{"id":"profile_1"}')" '"ok":true'
+expect "Profil gelöscht" "$(uci -q get tppeak.profile_1 || echo weg)" 'weg'
+rpc tppeak.parental delete_profile '{"id":"profile_2"}' >/dev/null
+expect "alles aufgeräumt" "$(uci show tppeak | grep -c '=profile')" '0'
+rpc tppeak set_mode '{"mode":"ap"}' >/dev/null
+
 echo "== Sicherheit"
 secset() { printf '{"enabled":%s,"threshold":%s}\n' "$1" "$2"; }
 lease_line() { printf '4102444800 %s %s %s *\n' "$1" "$2" "$3" >> /tmp/dhcp.leases; }

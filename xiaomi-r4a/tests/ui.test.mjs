@@ -8,6 +8,7 @@ import { execFileSync } from 'node:child_process';
 import modules from '../files/www/tppeak/js/modules/registry.js';
 import core from '../files/www/tppeak/js/i18n/core.js';
 import wizard from '../files/www/tppeak/js/setup/wizard.js';
+import windowStrings from '../files/www/tppeak/js/i18n/windows.js';
 import { checkSetup } from '../files/www/tppeak/js/core/validate.js';
 import { cpuPercent, memoryPercent, bitRate, niceMax, formatRate, formatDuration } from '../files/www/tppeak/js/core/metrics.js';
 import { timeline } from '../files/www/tppeak/js/core/presence.js';
@@ -21,7 +22,7 @@ const walk = (dir) => readdirSync(dir, { withFileTypes: true })
   .flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]));
 
 test('Deutsch und Englisch haben dieselben Schlüssel', () => {
-  for (const s of [core, wizard.strings, ...modules.map((m) => m.strings)])
+  for (const s of [core, wizard.strings, windowStrings, ...modules.map((m) => m.strings)])
     assert.deepEqual(Object.keys(s.de).sort(), Object.keys(s.en).sort());
 });
 
