@@ -61,7 +61,7 @@ const methods = {
 
 	// Profil anlegen (id leer) oder ändern
 	set_profile: {
-		args: { id: '', name: '', enabled: false, macs: [], categories: [], domains: [], pause: [] },
+		args: { id: '', name: '', enabled: false, adult: '', macs: [], categories: [], domains: [], pause: [] },
 		call: function(req) {
 			let a = req.args, uci = cursor();
 			if (!configured(uci))
@@ -87,6 +87,10 @@ const methods = {
 			uci.set('tppeak', id, 'profile');
 			uci.set('tppeak', id, 'name', p.name);
 			uci.set('tppeak', id, 'enabled', p.enabled ? '1' : '0');
+			if (p.adult != '')
+				uci.set('tppeak', id, 'adult', p.adult);
+			else
+				uci.delete('tppeak', id, 'adult');
 			for (let key, value in { mac: p.macs, category: p.categories, domain: p.domains, pause: p.pause }) {
 				if (length(value))
 					uci.set('tppeak', id, key, value);

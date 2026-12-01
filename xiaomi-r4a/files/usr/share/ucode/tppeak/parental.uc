@@ -26,6 +26,15 @@ export const CATEGORIES = {
 	chat: [ 'discord.com', 'discord.gg', 'discordapp.com', 'telegram.org', 't.me', 'whatsapp.com', 'whatsapp.net', 'signal.org' ]
 };
 
+// Familien-DNS: Anfragen der Geräte im Profil werden dorthin umgeleitet. Adressen aus den Anleitungen der
+// Anbieter (Stand 2026-12-01): developers.cloudflare.com/1.1.1.1/setup/ ("Block malware and adult content")
+// und cleanbrowsing.org/filters/ ("Adult Filter"). Es wird nur die erste Adresse je Familie genutzt.
+// Fällt der Anbieter aus, haben die Geräte kein DNS (kein Rückfall auf ungefiltertes DNS).
+export const ADULT = {
+	cloudflare: { v4: '1.1.1.3', v6: '2606:4700:4700::1113' },
+	cleanbrowsing: { v4: '185.228.168.10', v6: '2a0d:2a00:1::1' }
+};
+
 export function installed() {
 	// dnsmasq-full nennt "nftset" in seinen Funktionen
 	let p = popen('dnsmasq --version 2>/dev/null', 'r');
@@ -47,6 +56,7 @@ export function read_profile(uci, id) {
 		id, name: uci.get('tppeak', id, 'name') ?? '', enabled: uci.get('tppeak', id, 'enabled') == '1',
 		macs: uci.get('tppeak', id, 'mac') ?? [], categories: uci.get('tppeak', id, 'category') ?? [],
 		domains: uci.get('tppeak', id, 'domain') ?? [], pause: uci.get('tppeak', id, 'pause') ?? [],
+		adult: uci.get('tppeak', id, 'adult') ?? '',
 		paused: uci.get('tppeak', id, 'paused') == '1', manual: uci.get('tppeak', id, 'manual') == '1'
 	};
 };
@@ -77,13 +87,14 @@ export function uniq(list) {
 export function check_profile(a) {
 	if (type(a.name) != 'string' || !v.alias(a.name) || length(a.name) < 1 || length(a.name) > 32 || type(a.enabled) != 'bool' ||
 	    type(a.macs) != 'array' || length(a.macs) > MAX_MACS || length(filter(a.macs, (m) => !v.mac(m))) ||
+	    !(a.adult == '' || a.adult in ADULT) ||
 	    type(a.categories) != 'array' || length(filter(a.categories, (c) => !(c in CATEGORIES))) ||
 	    type(a.pause) != 'array' || length(a.pause) > MAX_WINDOWS || length(filter(a.pause, (w) => !timewindow.parse(w))))
 		return null;
 	let domains = adblock.clean_names(a.domains);
 	if (!domains || length(domains) > MAX_DOMAINS)
 		return null;
-	return { name: a.name, enabled: a.enabled, macs: uniq(a.macs), categories: uniq(a.categories), domains, pause: a.pause };
+	return { name: a.name, enabled: a.enabled, adult: a.adult, macs: uniq(a.macs), categories: uniq(a.categories), domains, pause: a.pause };
 };
 
 function section(uci, config, name, type, values) {
@@ -115,6 +126,16 @@ export function apply(uci) {
 		if (p.paused || p.manual)
 			section(uci, 'firewall', `${tag}_pause`, 'rule',
 				{ name: 'TPPeak-Kids-Pause', src: 'lan', dest: 'wan', src_mac: p.macs, proto: 'all', target: 'REJECT' });
+
+		// Erwachsenenfilter: DNS an den Familien-DNS umleiten (IPv4 und IPv6), verschlüsseltes DNS (853) sperren
+		if (p.adult in ADULT) {
+			for (let family in [ 'v4', 'v6' ])
+				section(uci, 'firewall', `${tag}_dns${family}`, 'redirect',
+					{ name: 'TPPeak-Kids-DNS-' + family, src: 'lan', src_mac: p.macs, proto: [ 'tcp', 'udp' ], src_dport: '53',
+					  dest: 'wan', dest_ip: ADULT[p.adult][family], dest_port: '53', target: 'DNAT', family: family == 'v4' ? 'ipv4' : 'ipv6' });
+			section(uci, 'firewall', `${tag}_dot`, 'rule',
+				{ name: 'TPPeak-Kids-DoT', src: 'lan', dest: 'wan', src_mac: p.macs, proto: [ 'tcp', 'udp' ], dest_port: '853', target: 'REJECT' });
+		}
 
 		let domains = blocked_domains(p);
 		if (!can_sites || !length(domains))

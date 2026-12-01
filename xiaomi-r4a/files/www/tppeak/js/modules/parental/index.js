@@ -15,11 +15,14 @@ export default {
       title: 'Kindersicherung',
       intro: 'Ein Profil fasst Geräte zusammen und legt fest, wann sie offline sind und welche Webseiten gesperrt bleiben.',
       ap_mode: 'Im Access-Point-Modus ist dieses Gerät nicht das Gateway. Die Kindersicherung gehört dann auf den vorgeschalteten Router.',
-      limits: 'Grenzen: Webseiten werden über ihre Adressen gesperrt. Seiten, die sich eine Adresse mit anderen teilen, können mitgesperrt werden, und die Domains der Anbieter ändern sich. Geräte mit eigenem DNS oder DNS-over-HTTPS (z. B. manche Browser) und VPNs umgehen die Sperre, ebenso ein Gerät, das seine MAC-Adresse ändert. Es gibt keine geprüfte Liste für Erwachseneninhalte.',
+      limits: 'Grenzen: Webseiten werden über ihre Adressen gesperrt. Seiten, die sich eine Adresse mit anderen teilen, können mitgesperrt werden, und die Domains der Anbieter ändern sich. Geräte mit eigenem DNS oder DNS-over-HTTPS (z. B. manche Browser) und VPNs umgehen die Sperre, ebenso ein Gerät, das seine MAC-Adresse ändert. Für Erwachseneninhalte gibt es den Familien-DNS (siehe Profil).',
       no_sites: 'Das Paket für Webseiten-Sperren (dnsmasq-full) ist in diesem Image nicht eingebaut. Internet-Pausen funktionieren trotzdem.',
       none: 'Noch kein Profil.', add: 'Profil hinzufügen', edit: 'Bearbeiten', remove: 'Löschen', confirm_delete: 'Profil „{name}“ löschen?',
       name: 'Name des Profils', enabled: 'Profil aktiv', devices: 'Geräte', no_devices: 'Keine Geräte gefunden.', in_other: '(in anderem Profil)',
-      categories: 'Gesperrte Kategorien', cat_social: 'Soziale Netzwerke', cat_video: 'Video und Streaming', cat_games: 'Spiele', cat_chat: 'Chat und Messenger',
+      adult: 'Pornografie sperren (Familien-DNS)', adult_none: 'Aus', adult_cloudflare: 'Cloudflare für Familien (Schadsoftware und Erwachseneninhalte)', adult_cleanbrowsing: 'CleanBrowsing Adult Filter (Erwachsene, pornografische und explizite Seiten)',
+      adult_help: 'Die Namensanfragen dieser Geräte gehen an den gewählten Anbieter, der Erwachsenenseiten nicht auflöst. Verschlüsseltes DNS (DNS-over-TLS) wird für diese Geräte gesperrt. Bleibt der Anbieter aus, haben die Geräte kein DNS. Namen aus dem eigenen Netz (z. B. des Routers) lösen sie dann nicht mehr auf.',
+      adult_limits: 'Grenzen: VPNs, Proxys und Browser mit DNS-over-HTTPS umgehen den Filter. Kein Filter ist vollständig. CleanBrowsing sperrt laut Anbieter keine Proxys oder VPNs und lässt Seiten mit gemischten Inhalten durch.',
+      adult_badge: 'Erwachsenenfilter', categories: 'Gesperrte Kategorien', cat_social: 'Soziale Netzwerke', cat_video: 'Video und Streaming', cat_games: 'Spiele', cat_chat: 'Chat und Messenger',
       cat_domains: 'Enthaltene Domains', domains: 'Zusätzlich gesperrte Domains (eine pro Zeile, gilt auch für Unterdomains)',
       pause: 'Internet-Pause nach Zeitplan', pause_help: 'In diesen Zeitfenstern haben die Geräte kein Internet. Das lokale Netz bleibt erreichbar.',
       pause_from: 'Offline ab', pause_to: 'Wieder online um',
@@ -36,11 +39,14 @@ export default {
       title: 'Parental controls',
       intro: 'A profile groups devices and sets when they are offline and which websites stay blocked.',
       ap_mode: 'In access point mode this device is not the gateway. Parental controls belong on the upstream router then.',
-      limits: 'Limits: websites are blocked by their addresses. Sites that share an address with others may be blocked too, and providers change their domains. Devices with their own DNS or DNS over HTTPS (e.g. some browsers) and VPNs bypass the block, as does a device that changes its MAC address. There is no verified list for adult content.',
+      limits: 'Limits: websites are blocked by their addresses. Sites that share an address with others may be blocked too, and providers change their domains. Devices with their own DNS or DNS over HTTPS (e.g. some browsers) and VPNs bypass the block, as does a device that changes its MAC address. For adult content there is the family DNS (see profile).',
       no_sites: 'The package for website blocking (dnsmasq-full) is not included in this image. Internet pauses still work.',
       none: 'No profile yet.', add: 'Add profile', edit: 'Edit', remove: 'Delete', confirm_delete: 'Delete profile “{name}”?',
       name: 'Profile name', enabled: 'Profile active', devices: 'Devices', no_devices: 'No devices found.', in_other: '(in another profile)',
-      categories: 'Blocked categories', cat_social: 'Social networks', cat_video: 'Video and streaming', cat_games: 'Games', cat_chat: 'Chat and messengers',
+      adult: 'Block pornography (family DNS)', adult_none: 'Off', adult_cloudflare: 'Cloudflare for Families (malware and adult content)', adult_cleanbrowsing: 'CleanBrowsing Adult Filter (adult, pornographic and explicit sites)',
+      adult_help: 'The name requests of these devices go to the chosen provider, which does not resolve adult sites. Encrypted DNS (DNS over TLS) is blocked for these devices. If the provider is down, the devices have no DNS. They can then no longer resolve names from your own network (e.g. the router).',
+      adult_limits: 'Limits: VPNs, proxies and browsers using DNS over HTTPS bypass the filter. No filter is complete. According to the provider CleanBrowsing does not block proxies or VPNs and lets mixed-content sites through.',
+      adult_badge: 'adult filter', categories: 'Blocked categories', cat_social: 'Social networks', cat_video: 'Video and streaming', cat_games: 'Games', cat_chat: 'Chat and messengers',
       cat_domains: 'Included domains', domains: 'Additionally blocked domains (one per line, includes subdomains)',
       pause: 'Internet pause by schedule', pause_help: 'During these windows the devices have no internet. The local network stays reachable.',
       pause_from: 'Offline from', pause_to: 'Online again at',
@@ -93,6 +99,7 @@ export default {
         return h('label', { class: 'choice' }, box,
           h('span', {}, t(`parental.cat_${c.id}`), ' ', h('span', { class: 'hint' }, `(${c.domains.length}: ${c.domains.slice(0, 4).join(', ')}, …)`)));
       });
+      const adult = h('select', {}, ['', 'cloudflare', 'cleanbrowsing'].map((v) => h('option', { value: v, selected: v === (profile?.adult ?? '') }, t(`parental.adult_${v || 'none'}`))));
       const domains = h('textarea', { rows: 3, spellcheck: false, value: (profile?.domains ?? []).join('\n'), disabled: !data.sites_supported });
       const pause = windowEditor({ windows: profile?.pause ?? [], max: data.max_windows, firstLabel: 'parental.pause_from', secondLabel: 'parental.pause_to' });
 
@@ -108,7 +115,7 @@ export default {
           if (windows === null) { message.textContent = t('parental.err_window'); return; }
           try {
             await api.call('tppeak.parental', 'set_profile', {
-              id: profile?.id ?? '', name: name.value.trim(), enabled: enabled.checked,
+              id: profile?.id ?? '', name: name.value.trim(), enabled: enabled.checked, adult: adult.value,
               macs: [...chosen, ...hidden.filter((m) => !chosen.has(m))],
               categories: categoryBoxes.map((l) => l.querySelector('input')).filter((b) => b.checked).map((b) => b.value),
               domains: extra, pause: windows,
@@ -123,6 +130,9 @@ export default {
       h('label', { class: 'choice' }, enabled, h('span', {}, t('parental.enabled'))),
       h('h3', { class: 'section-title' }, t('parental.devices')),
       ...(deviceBoxes.length ? deviceBoxes : [h('p', {}, t('parental.no_devices'))]),
+      h('h3', { class: 'section-title' }, t('parental.adult')),
+      h('label', {}, t('parental.adult'), adult),
+      h('p', { class: 'hint' }, t('parental.adult_help')), h('p', { class: 'hint' }, t('parental.adult_limits')),
       h('h3', { class: 'section-title' }, t('parental.categories')),
       !data.sites_supported && h('p', { class: 'hint' }, t('parental.no_sites')),
       ...categoryBoxes,
@@ -142,6 +152,7 @@ export default {
         h('span', { class: 'device-main' }, h('strong', {}, p.name),
           h('span', { class: 'hint' }, [t('parental.devices_count', { n: p.macs.length }), t('parental.sites_count', { n: sites }), t('parental.pause_count', { n: p.pause.filter((w) => decodeWindow(w)).length })].join('  ·  '))),
         h('span', { class: 'device-tags' },
+          p.adult && h('span', { class: 'badge' }, t('parental.adult_badge')),
           h('span', { class: `badge${p.paused || p.manual ? ' tag-block' : ''}` }, stateText),
           h('button', {
             type: 'button', disabled: !p.enabled,

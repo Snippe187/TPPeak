@@ -160,7 +160,7 @@ function rpc([session, object, method, args]) {
   if (object === 'tppeak.parental' && method === 'set_profile') {
     if (parental.profiles.some((p) => p.id !== args.id && p.macs.some((m) => args.macs.includes(m)))) return [0, { error: 'mac_taken' }];
     const id = args.id || `profile_${parental.profiles.length + 1}`;
-    const next = { id, name: args.name, enabled: args.enabled, macs: args.macs, categories: args.categories, domains: args.domains, pause: args.pause, paused: false, manual: false };
+    const next = { id, name: args.name, enabled: args.enabled, adult: args.adult || '', macs: args.macs, categories: args.categories, domains: args.domains, pause: args.pause, paused: false, manual: false };
     const i = parental.profiles.findIndex((p) => p.id === id);
     if (i >= 0) { next.manual = parental.profiles[i].manual; parental.profiles[i] = next; } else parental.profiles.push(next);
     return [0, { ok: true, id }];

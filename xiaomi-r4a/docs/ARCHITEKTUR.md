@@ -143,8 +143,15 @@ Pausen-Zeitfenstern. Nur im Router-Modus.
   der Firewall ein (`config ipset` in `dhcp` und `firewall`, je Profil und Adressfamilie); eine Regel lehnt
   Verbindungen der Geräte zu diesen Adressen ab. Mengen laufen nach 6 Stunden ab und werden bei der nächsten
   Namensauflösung neu gefüllt.
-- Die Kategorien (Soziale Netzwerke, Video, Spiele, Chat) sind kleine Beispiellisten im Code. Es gibt bewusst
-  keine Liste für Erwachseneninhalte: eine geprüfte Quelle liegt nicht vor.
+- Die Kategorien (Soziale Netzwerke, Video, Spiele, Chat) sind kleine Beispiellisten im Code.
+- **Erwachsenenfilter (Pornografie):** eine Liste mit tausenden Domains passt nicht in die Firewall-Mengen. Stattdessen
+  werden DNS-Anfragen (Port 53, IPv4 und IPv6) der Geräte im Profil per DNAT an einen Familien-DNS umgeleitet
+  (`config redirect`, `src_mac`), und DNS-over-TLS (Port 853) wird für diese Geräte gesperrt. Wählbar:
+  Cloudflare 1.1.1.3 / 2606:4700:4700::1113 (Schadsoftware und Erwachseneninhalte) und CleanBrowsing Adult Filter
+  185.228.168.10 / 2a0d:2a00:1::1 (Adressen aus den Anleitungen der Anbieter, 2026-12-01 gelesen). Nur die jeweils
+  erste Adresse wird benutzt; fällt der Anbieter aus, haben die Geräte kein DNS.
+  Folgen: Die Namensanfragen dieser Geräte gehen an den Anbieter; Namen aus dem eigenen Netz lösen sie nicht mehr
+  auf. VPNs, Proxys und DNS-over-HTTPS umgehen den Filter; CleanBrowsing sperrt laut Anbieter keine Proxys/VPNs.
 - Die Zeitfenster-Bausteine (`timewindow.uc`, `clock.uc`, `core/windows.js`) teilen sich WLAN-Bänder und
   Kindersicherung.
 - **Grenzen:** gesperrt werden Adressen, nicht Webseiten (gemeinsam genutzte Adressen werden mitgesperrt, Anbieter
