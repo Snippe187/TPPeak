@@ -15,7 +15,7 @@ per Shell bestätigen.
 ## Status (2026-12-01)
 Grundgerüst. Die Oberfläche läuft mit dem Entwicklungsserver (simuliertes Backend).
 In GitHub Actions: Backend in einem OpenWrt-25.12.6-Container (x86_64, Beispielkonfiguration)
-96 von 96 Prüfungen bestanden (inklusive WLAN-Bänder, Gastnetz, Sicherung und Status; kein echtes WLAN, kein
+136 von 136 Prüfungen bestanden (inklusive Geräteregeln, WLAN-Zeitplan, Gastnetz, Sicherung und Status; kein echtes WLAN, kein
 Datenverkehr); das v1-Image lässt sich bauen
 (7 275 086 Bytes).
 **Nicht getestet:** Oberfläche zusammen mit dem echten Backend im Browser, uci-defaults, WLAN,
@@ -34,9 +34,9 @@ Zähler des WAN-Ports bei Hardware-Offloading stimmen.
 | 1 | `setup` | Einrichtungsassistent (AP, Router, Sicherung einspielen) | Grundgerüst |
 | 2 | `system` | Admin-Passwort getrennt vom WLAN-Passwort | Grundgerüst |
 | 3 | `system` | Access Point / Router umschaltbar | Grundgerüst |
-| 4 | `radios` | 2,4 / 5 GHz einzeln, Zeitplan | gebaut; Backend seit dem Zeitplan noch nicht getestet |
+| 4 | `radios` | 2,4 / 5 GHz einzeln, Zeitplan | gebaut; im Container getestet |
 | 5 | `guest` | Gastnetz | Grundgerüst (nur Router-Modus, nur IPv4) |
-| 6 | `devices` | Geräteliste: Name, Kategorie, Blacklist/Whitelist, Verlauf | gebaut; Backend seit dem Ausbau noch nicht getestet |
+| 6 | `devices` | Geräteliste: Name, Kategorie, Blacklist/Whitelist, Verlauf | gebaut; im Container getestet |
 | 7 | `leases` | Feste IP-Zuweisungen (leer) | geplant |
 | 8 | `wireguard` | Fernzugriff | geplant |
 | 9 | `qos` | Priorisierung | geplant |
