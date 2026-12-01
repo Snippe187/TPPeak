@@ -1,0 +1,13 @@
+# Firmware, Build-Ausgaben
+*.bin
+*.tar.gz
+bin/
+out/
+node_modules/
+# Niemals einchecken: Sicherungen und lokale Konfiguration mit Zugangsdaten
+backup*/
+*.backup
+*.key
+*.pem
+.env
+local/
