@@ -11,7 +11,7 @@ const info = { product: 'TPPeak', device: 'xiaomi-r4a', version: '0.1.0-mock', c
 // Erfundene Beispieldaten (MAC-Bereich für Dokumentation, RFC 7042)
 const devices = [
   { mac: '00:00:5e:00:53:01', ip: '192.168.1.10', hostname: 'beispiel-laptop', online: true, link: '5g', alias: '', category: 'computer', policy: 'none' },
-  { mac: '00:00:5e:00:53:02', ip: '192.168.1.11', hostname: '<img src=x onerror=alert(1)>', online: true, alias: '', category: 'none', policy: 'none' },
+  { mac: '00:00:5e:00:53:02', ip: '192.168.1.11', hostname: 'beispiel-handy', online: true, alias: '', category: 'none', policy: 'none' },
   { mac: '00:00:5e:00:53:03', ip: '', hostname: '', online: false, alias: 'Beispiel-TV', category: 'tv', policy: 'allow' },
 ];
 let allowOnly = false;

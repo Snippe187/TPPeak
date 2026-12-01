@@ -35,6 +35,9 @@ export default {
       history: 'Verlauf', history_title: 'Anwesenheit in den letzten 24 Stunden', history_none: 'Noch nichts erfasst.',
       history_first: 'Erstmals gesehen: {date}', history_note: 'Erfasst etwa alle 5 Minuten, nur im Arbeitsspeicher (nach einem Neustart leer). Keine Datenmengen und keine besuchten Seiten.',
       history_ago: 'vor 24 h', history_now: 'jetzt',
+      filter_all: 'Alle', filter_online: 'Online', filter_allow: 'Whitelist', filter_block: 'Blacklist',
+      group_online: 'Online', group_offline: 'Offline', unnamed: 'Unbenanntes Gerät', edit: 'Bearbeiten',
+      tag_allow: 'Whitelist', tag_block: 'gesperrt', hints: 'Hinweise zu den Sperren',
     }),
     en: withCategories('en', {
       title: 'Devices', name: 'Name', address: 'Address', status: 'Status', category: 'Category', policy: 'Rule',
@@ -54,23 +57,28 @@ export default {
       history: 'History', history_title: 'Presence during the last 24 hours', history_none: 'Nothing recorded yet.',
       history_first: 'First seen: {date}', history_note: 'Recorded about every 5 minutes, in memory only (empty after reboot). No traffic volumes and no visited sites.',
       history_ago: '24 h ago', history_now: 'now',
+      filter_all: 'All', filter_online: 'Online', filter_allow: 'Whitelist', filter_block: 'Blacklist',
+      group_online: 'Online', group_offline: 'Offline', unnamed: 'Unnamed device', edit: 'Edit',
+      tag_allow: 'whitelist', tag_block: 'blocked', hints: 'Notes on blocking',
     }),
   },
   async render(root, { api }) {
     const message = h('p', { class: 'hint', role: 'status' });
-    const body = h('tbody');
-    const limits = h('p', { class: 'tile warn' });
+    const list = h('div');
+    const limits = h('p', { class: 'hint' });
     const allowBadge = h('span', { class: 'badge' });
     const allowButton = h('button');
+    const open = new Set();
     let devices = [];
     let allowOnly = false;
+    let filter = 'all';
 
     const fail = (e) => {
       message.textContent = ['allow_empty', 'last_allowed'].includes(e.code) ? t(`devices.${e.code}`) : errorText(e);
     };
-    const select = (values, current, prefix, label) => h('select', { 'aria-label': t(label) },
+    const select = (values, current, prefix) => h('select', {},
       values.map((v) => h('option', { value: v, selected: v === current }, t(`devices.${prefix}${v}`))));
-    const label = (d) => d.alias || d.hostname || d.mac;
+    const label = (d) => d.alias || d.hostname || t('devices.unnamed');
 
     const drawAllow = () => {
       allowBadge.textContent = t(allowOnly ? 'devices.allow_state_on' : 'devices.allow_state_off');
@@ -90,87 +98,114 @@ export default {
       } catch (e) { fail(e); }
     });
 
-    const historyRow = (d, data) => {
+    const presence = (data) => {
       const bar = timeline(data.periods, data.now);
       const clock = (s) => new Date(s * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      return h('tr', { class: 'history-row' }, h('td', { colSpan: 6 },
-        h('strong', {}, `${label(d)}: ${t('devices.history_title')}`),
+      return [
+        h('strong', {}, t('devices.history_title')),
         bar.length === 0 ? h('p', {}, t('devices.history_none')) : [
           h('div', { class: 'presence', role: 'img', 'aria-label': t('devices.history_title') },
             bar.map((p) => h('span', { style: `left:${p.left}%;width:${p.width}%`, title: `${clock(p.start)} – ${clock(p.end)}` }))),
           h('div', { class: 'presence-axis' }, h('span', {}, t('devices.history_ago')), h('span', {}, t('devices.history_now'))),
-          h('ul', {}, [...bar].reverse().slice(0, 8).map((p) => h('li', {}, `${clock(p.start)} – ${clock(p.end)}`))),
+          h('p', { class: 'hint' }, [...bar].reverse().slice(0, 6).map((p) => `${clock(p.start)} – ${clock(p.end)}`).join('  ·  ')),
         ],
         data.first > 0 && h('p', { class: 'hint' }, t('devices.history_first', { date: new Date(data.first * 1000).toLocaleString() })),
-        h('p', { class: 'hint' }, t('devices.history_note'))));
+        h('p', { class: 'hint' }, t('devices.history_note')),
+      ].flat(2).filter(Boolean);
     };
 
-    const row = (d) => {
-      const name = h('input', { value: d.alias, placeholder: d.hostname || '—', maxLength: 48, 'aria-label': t('devices.name') });
-      const category = select(CATEGORIES, d.category, 'cat_', 'devices.category');
-      const policy = select(POLICIES, d.policy, 'policy_', 'devices.policy');
-      let details = null;
-      const tr = h('tr', {},
-        h('td', {}, name),
-        h('td', {}, d.ip || '—', h('br'), h('span', { class: 'hint' }, d.mac)),
-        h('td', {}, h('span', { class: 'badge' }, t(d.online ? 'devices.online' : 'devices.offline')),
-          d.link && [h('br'), h('span', { class: 'hint' }, t(`devices.link_${d.link}`))]),
-        h('td', {}, category),
-        h('td', {}, policy),
-        h('td', {}, h('div', { class: 'row nowrap' }, h('button', {
-          onclick: async () => {
-            const change = { mac: d.mac, alias: name.value.trim(), category: category.value, policy: policy.value };
-            const reload = change.policy !== d.policy;
-            if (reload && change.policy === 'block' && !confirm(t('devices.confirm_block', { device: change.alias || label(d) }))) return;
-            try {
-              await api.call('tppeak.devices', 'set', change);
-              Object.assign(d, change);
-              message.textContent = t(reload ? 'devices.saved_reload' : 'devices.saved');
-            } catch (e) { fail(e); policy.value = d.policy; }
-          },
-        }, t('devices.save')), h('button', {
-          'aria-expanded': 'false',
-          onclick: async (e) => {
-            const button = e.currentTarget;
-            if (details) { details.remove(); details = null; button.setAttribute('aria-expanded', 'false'); return; }
-            try {
-              const data = await api.call('tppeak.devices', 'history', { mac: d.mac });
-              details?.remove();
-              details = historyRow(d, data);
-              tr.after(details);
-              button.setAttribute('aria-expanded', 'true');
-            } catch (err) { fail(err); }
-          },
-        }, t('devices.history')))));
-      return tr;
+    const editor = (d) => {
+      const name = h('input', { value: d.alias, placeholder: d.hostname || '', maxLength: 48 });
+      const category = select(CATEGORIES, d.category, 'cat_');
+      const policy = select(POLICIES, d.policy, 'policy_');
+      const history = h('div', { class: 'device-history' }, t('core.loading'));
+      api.call('tppeak.devices', 'history', { mac: d.mac })
+        .then((data) => history.replaceChildren(...presence(data)))
+        .catch((e) => { history.textContent = errorText(e); });
+
+      return h('form', {
+        class: 'device-edit',
+        onsubmit: async (event) => {
+          event.preventDefault();
+          const change = { mac: d.mac, alias: name.value.trim(), category: category.value, policy: policy.value };
+          const reload = change.policy !== d.policy;
+          if (reload && change.policy === 'block' && !confirm(t('devices.confirm_block', { device: change.alias || label(d) }))) return;
+          try {
+            await api.call('tppeak.devices', 'set', change);
+            Object.assign(d, change);
+            message.textContent = t(reload ? 'devices.saved_reload' : 'devices.saved');
+            draw();
+          } catch (e) { fail(e); policy.value = d.policy; }
+        },
+      },
+      h('div', { class: 'device-fields' },
+        h('label', {}, t('devices.name'), name),
+        h('label', {}, t('devices.category'), category),
+        h('label', {}, t('devices.policy'), policy),
+        h('button', { class: 'primary' }, t('devices.save'))),
+      history);
     };
 
+    const card = (d) => {
+      const body = h('div');
+      const head = h('button', {
+        type: 'button', class: 'device-head', 'aria-expanded': String(open.has(d.mac)),
+        onclick: () => {
+          const show = !open.has(d.mac);
+          open[show ? 'add' : 'delete'](d.mac);
+          head.setAttribute('aria-expanded', String(show));
+          body.replaceChildren(...(show ? [editor(d)] : []));
+        },
+      },
+      h('span', { class: `dot${d.online ? ' online' : ''}`, title: t(d.online ? 'devices.online' : 'devices.offline') }),
+      h('span', { class: 'device-main' }, h('strong', {}, label(d)),
+        h('span', { class: 'hint' }, [d.ip, d.mac].filter(Boolean).join('  ·  '))),
+      h('span', { class: 'device-tags' },
+        d.link && h('span', { class: 'badge' }, t(`devices.link_${d.link}`)),
+        d.category !== 'none' && h('span', { class: 'badge' }, t(`devices.cat_${d.category}`)),
+        d.policy !== 'none' && h('span', { class: `badge tag-${d.policy}` }, t(`devices.tag_${d.policy}`))),
+      h('span', { class: 'device-more' }, t('devices.edit')));
+      if (open.has(d.mac)) body.append(editor(d));
+      return h('article', { class: 'device' }, head, body);
+    };
+
+    const matches = {
+      all: () => true, online: (d) => d.online, allow: (d) => d.policy === 'allow', block: (d) => d.policy === 'block',
+    };
+    const chips = h('div', { class: 'row', role: 'group' });
     const search = h('input', { type: 'search', placeholder: t('devices.search'), oninput: () => draw() });
     const draw = () => {
+      chips.replaceChildren(...Object.keys(matches).map((key) => h('button', {
+        type: 'button', class: 'chip', 'aria-pressed': String(filter === key),
+        onclick: () => { filter = key; draw(); },
+      }, `${t(`devices.filter_${key}`)} ${devices.filter(matches[key]).length}`)));
       const q = search.value.toLowerCase();
-      const hits = devices.filter((d) => [d.alias, d.hostname, d.ip, d.mac].join(' ').toLowerCase().includes(q));
-      body.replaceChildren(...(hits.length ? hits.map(row) : [h('tr', {}, h('td', { colSpan: 6 }, t('devices.empty')))]));
+      const hits = devices.filter((d) => matches[filter](d)
+        && [label(d), d.hostname, d.ip, d.mac].join(' ').toLowerCase().includes(q));
+      const groups = [['group_online', hits.filter((d) => d.online)], ['group_offline', hits.filter((d) => !d.online)]];
+      list.replaceChildren(...(hits.length
+        ? groups.filter(([, items]) => items.length).flatMap(([title, items]) =>
+          [h('h3', { class: 'section-title' }, t(`devices.${title}`)), ...items.map(card)])
+        : [h('p', {}, t('devices.empty'))]));
     };
     const load = async () => {
       const data = await api.call('tppeak.devices', 'list');
-      devices = (data.devices ?? []).sort((a, b) => Number(b.online) - Number(a.online) || label(a).localeCompare(label(b)));
+      devices = (data.devices ?? []).sort((a, b) => label(a).localeCompare(label(b)));
       allowOnly = !!data.allowlist_only;
       limits.textContent = t(data.mode === 'router' ? 'devices.limits_router' : 'devices.limits_ap');
       drawAllow();
       draw();
     };
 
-    root.append(
-      limits,
-      h('section', { class: 'tile' }, h('div', { class: 'row' }, h('strong', {}, t('devices.allow_title')), allowBadge, allowButton),
-        h('p', { class: 'hint' }, t('devices.allow_desc'))),
-      h('div', { class: 'row' }, search, h('button', {
-        onclick: () => load().catch(fail),
-      }, t('devices.refresh'))),
+    root.append(h('div', { class: 'devices' },
+      h('div', { class: 'row device-toolbar' }, chips, search,
+        h('button', { type: 'button', onclick: () => load().catch(fail) }, t('devices.refresh'))),
       message,
-      h('div', { class: 'tile table-wrap' }, h('table', {},
-        h('thead', {}, h('tr', {}, ['name', 'address', 'status', 'category', 'policy'].map((k) => h('th', {}, t(`devices.${k}`))), h('th'))),
-        body)));
+      list,
+      h('section', { class: 'tile allow' },
+        h('div', { class: 'row' }, h('strong', {}, t('devices.allow_title')), allowBadge, allowButton),
+        h('p', { class: 'hint' }, t('devices.allow_desc'))),
+      h('details', { class: 'notes' }, h('summary', {}, t('devices.hints')), limits)));
     await load();
   },
 };
