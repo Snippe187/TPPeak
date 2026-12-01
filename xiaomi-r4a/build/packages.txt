@@ -1,5 +1,5 @@
 # Zusätzlich (+) oder entfernt (-) gegenüber dem Standardumfang des Profils.
-# Nur das, was das Grundgerüst braucht. Pakete späterer Module siehe docs/FLASH-GRENZE.md.
+# Nur das, was die fertigen Module brauchen. Weitere Kandidaten siehe docs/FLASH-GRENZE.md.
 uhttpd
 uhttpd-mod-ubus
 rpcd
@@ -8,3 +8,7 @@ ucode
 ucode-mod-fs
 ucode-mod-uci
 ucode-mod-ubus
+# Mesh/Roaming: volle wpad-Variante (enthält 802.11v, ca. 346 KiB größer) ersetzt die Basisvariante
+-wpad-basic-mbedtls
+wpad-mbedtls
+usteer

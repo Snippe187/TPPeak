@@ -20,6 +20,7 @@ const devices = [
   { mac: '00:00:5e:00:53:08', ip: '192.168.3.101', hostname: 'gast-handy', online: true, link: '2g', guest: true, category: 'phone', policy: 'none', alias: '' },
 ];
 let allowOnly = false;
+const mesh = { roaming: { r: false, k: false, v: false, domain: '' }, usteer: { installed: true, enabled: false, min_snr: 0 } };
 const leases = [];
 const radios = ['2g', '5g'].map((band, i) => ({ id: `radio${i}`, band, enabled: true, schedule: { enabled: false, windows: [], holding: false } }));
 let zone = 'Europe/Berlin';
@@ -106,6 +107,17 @@ function rpc([session, object, method, args]) {
     if (i >= 0) leases.splice(i, 1);
     return [0, { ok: true }];
   }
+  if (object === 'tppeak.mesh' && method === 'get') return [0, { ...mesh, mode: info.mode }];
+  if (object === 'tppeak.mesh' && method === 'set_roaming') {
+    if (args.r && !/^[0-9a-f]{4}$/.test(args.domain)) return [0, { error: 'invalid' }];
+    mesh.roaming = { r: args.r, k: args.k, v: args.v, domain: args.r ? args.domain : '' };
+    return [0, { ok: true }];
+  }
+  if (object === 'tppeak.mesh' && method === 'set_usteer') { Object.assign(mesh.usteer, { enabled: args.enabled, min_snr: args.min_snr }); return [0, { ok: true }]; }
+  if (object === 'tppeak.mesh' && method === 'export_group') {
+    return [0, { content: JSON.stringify({ format: 'tppeak-mesh', schema: 1, created: 1, ssid: 'Beispielnetz', key: 'beispiel-schluessel', country: 'DE', roaming: mesh.roaming }) }];
+  }
+  if (object === 'tppeak.mesh' && method === 'import_group') return [0, { ok: true }];
   return [3];
 }
 

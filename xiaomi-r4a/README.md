@@ -47,7 +47,7 @@ Zähler des WAN-Ports bei Hardware-Offloading stimmen.
 | 14 | `security` | Sicherheits-Hinweise | geplant |
 | 15 | `speedtest` | Speedtest mit Verlauf | geplant |
 | 16 | `backup` | Sicherung, wöchentlich, auch SMB | Grundgerüst (manuell; wöchentlich, SMB, Verschlüsselung fehlen) |
-| 17 | `mesh` | Mesh / Roaming | geplant |
+| 17 | `mesh` | Mesh / Roaming (Gruppe per Kabel, 802.11r/k/v, usteer) | gebaut, Backend noch nicht getestet; kein Funk-Mesh |
 | 18 | `peers` | TPPeak-Geräte im Netzwerk | geplant |
 | 19 | `update` | Update-Prüfung gegen GitHub | geplant |
 

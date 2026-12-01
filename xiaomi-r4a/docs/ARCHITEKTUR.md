@@ -81,3 +81,18 @@ Daten: `tppeak.devices list` (Verbindungsart aus hostapd, „Gast“ an der Adre
 `tppeak.status` für die Datenrate am WAN-Port. Als Alternative zur Grafik gibt es dieselben Daten als Liste.
 Grenzen: Kabelgeräte erscheinen nur, wenn sie mit dem Gerät sprechen; ohne Funkangabe gilt „Kabel“;
 je Gruppe werden höchstens 8 Geräte gezeichnet, der Rest erscheint als „+ n weitere“ (und in der Liste).
+
+## Mesh und Roaming (Roaming-Gruppe)
+Recherchiert gegen OpenWrt 25.12.6: `wpad-basic-mbedtls` enthält 802.11r und 802.11w, aber **nicht 802.11v**
+(`CONFIG_WNM` ist dort ausgeschaltet); 802.11v steckt in `wpad-mbedtls` (voll). Deshalb ersetzt die volle
+Variante die Basisvariante im Image, dazu kommt `usteer`.
+- **Konzept:** mehrere Geräte per Kabel im selben Netz (außer dem Router im Access-Point-Modus), gleicher
+  WLAN-Name und -Schlüssel, 802.11r mit lokal abgeleiteten Schlüsseln (`ft_psk_generate_local`), optional
+  802.11k/v und usteer. **Kein Funk-Backhaul:** 802.11s bräuchte `wpad-mesh-mbedtls` (756 KiB).
+- **Kopplung:** Gruppendatei (JSON) wird auf einem Gerät exportiert und auf dem anderen eingelesen,
+  vergleichbar mit der Sicherung. Kein Netzwerkprotokoll, kein Austausch von Schlüsseln über das LAN.
+  Sie enthält den WLAN-Schlüssel (nicht das Admin-Passwort), unverschlüsselt.
+- Roaming-Optionen gelten nur für das Haupt-WLAN, nicht für das Gastnetz.
+- **Am Gerät zu prüfen:** ob die Optionsnamen (`ieee80211r`, `mobility_domain`, `ft_psk_generate_local`,
+  `ieee80211k`, `bss_transition`) so von netifd/hostapd verstanden werden, ob der Wechsel mit echten
+  Geräten klappt, usteer-Verhalten, Funkkanäle (noch nicht über die Oberfläche einstellbar).

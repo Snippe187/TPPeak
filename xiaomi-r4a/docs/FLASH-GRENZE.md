@@ -18,7 +18,7 @@ auch das beschreibbare Overlay.
 | wireguard | `kmod-wireguard`, `wireguard-tools` | gering erwartet |
 | qos | `sqm-scripts` | CPU-Last bei hohen Datenraten |
 | adblock | `adblock-lean` oder `adblock` | RAM für Listen; Verfügbarkeit im Paketfeed prüfen |
-| mesh | `usteer`, volle `wpad`-Variante | ersetzt `wpad-basic-*`, größer |
+| mesh | `usteer` (26 KiB), `wpad-mbedtls` (854 KiB statt 508 KiB für `wpad-basic-mbedtls`) | seit der Mesh-Vorbereitung im Image vorgesehen; Gesamtgröße noch nicht gebaut. `wpad-mesh-mbedtls` (756 KiB) nur für ein Funk-Mesh nötig |
 | backup (SMB) | CIFS-Kernelmodul oder `smbclient` | Samba-Werkzeuge können groß sein |
 | speedtest | offen | keine Laufzeitumgebungen wie Python |
 | update | `uclient-fetch`, `ca-bundle`, `libustream-*` | teils schon im Standardumfang |

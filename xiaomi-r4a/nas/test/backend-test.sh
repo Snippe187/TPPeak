@@ -16,7 +16,8 @@ expect() { case "$2" in *"$3"*) pass "$1" ;; *) fail "$1" "$2" ;; esac; }
 
 echo "== Pakete installieren"
 mkdir -p /var/lock /var/run/ubus /tmp
-packages=$(grep -v '^#' /src/build/packages.txt | tr '\n' ' ')
+packages=$(grep -v '^#' /src/build/packages.txt | grep -v '^-' | tr '\n' ' ')
+removed=$(grep '^-' /src/build/packages.txt | tr -d '-' | tr '\n' ' ')
 echo "Kernel des Docker-Hosts: $(uname -r)"
 # Nur für Hosts, auf denen HTTPS im Container scheitert (alter NAS-Kernel).
 # apk prüft weiterhin die Signaturen (nie --allow-untrusted verwenden).
@@ -25,7 +26,7 @@ if [ "${TPPEAK_HTTP:-0}" = 1 ]; then
 		[ -f "$list" ] && sed -i 's#https://#http://#g' "$list"
 	done
 fi
-apk update && apk add $packages || { echo "FEHL  Paketinstallation"; echo "ERGEBNIS: abgebrochen"; exit 1; }
+apk update && { [ -z "$removed" ] || apk del $removed >/dev/null 2>&1 || true; } && apk add $packages || { echo "FEHL  Paketinstallation"; echo "ERGEBNIS: abgebrochen"; exit 1; }
 
 echo "== TPPeak-Dateien und Beispielkonfiguration"
 cp -R /src/files/. /
@@ -335,6 +336,61 @@ import * as v from 'tppeak.validate';
 printf("%J", [ v.ipv4('192.168.1.10'), v.ipv4('0.0.0.0'), v.ipv4('255.255.255.255'), v.ipv4('256.1.1.1'), v.ipv4('01.2.3.4'), v.ipv4('1.2.3'), v.ipv4('1.2.3.4\n'), v.ipv4(5) ]);
 EOF
 expect "IP-Prüfung inklusive Grenzfälle" "$(ucode /tmp/ip-test.uc | tr -d ' ')" '[3232235786,0,4294967295,null,null,null,null,null]'
+
+echo "== Mesh und Roaming"
+roam() { printf '{"r":%s,"k":%s,"v":%s,"domain":"%s"}\n' "$1" "$2" "$3" "$4"; }
+expect "Mesh-Zustand ohne Roaming" "$(rpc tppeak.mesh get '{}')" '"r":false'
+expect "ungültige Gruppenkennung abgelehnt" "$(rpc tppeak.mesh set_roaming "$(roam true false false zzzz)")" 'invalid'
+expect "zu kurze Gruppenkennung abgelehnt" "$(rpc tppeak.mesh set_roaming "$(roam true false false ab1)")" 'invalid'
+expect "Roaming einschalten" "$(rpc tppeak.mesh set_roaming "$(roam true true true a1b2)")" '"ok":true'
+expect "802.11r gesetzt" "$(uci -q get wireless.default_radio0.ieee80211r)" '1'
+expect "Gruppenkennung gesetzt" "$(uci -q get wireless.default_radio1.mobility_domain)" 'a1b2'
+expect "Schlüssel lokal abgeleitet" "$(uci -q get wireless.default_radio0.ft_psk_generate_local)" '1'
+expect "802.11k gesetzt" "$(uci -q get wireless.default_radio0.ieee80211k)" '1'
+expect "802.11v gesetzt" "$(uci -q get wireless.default_radio0.bss_transition)" '1'
+expect "Gastnetz bleibt unberührt" "$(uci -q get wireless.guest_radio0.ieee80211r || echo unberuehrt)" 'unberuehrt'
+expect "Zustand wird gemeldet" "$(rpc tppeak.mesh get '{}')" '"domain":"a1b2"'
+expect "nur 802.11k" "$(rpc tppeak.mesh set_roaming "$(roam false true false '')")" '"ok":true'
+expect "802.11r wieder entfernt" "$(uci -q get wireless.default_radio0.ieee80211r || echo weg)" 'weg'
+expect "Gruppenkennung wieder entfernt" "$(uci -q get wireless.default_radio0.mobility_domain || echo weg)" 'weg'
+expect "802.11v wieder entfernt" "$(uci -q get wireless.default_radio0.bss_transition || echo weg)" 'weg'
+
+expect "usteer ist installiert" "$(rpc tppeak.mesh get '{}')" '"installed":true'
+expect "usteer: ungültiger Wert abgelehnt" "$(rpc tppeak.mesh set_usteer '{"enabled":true,"min_snr":99}')" 'invalid'
+expect "usteer einschalten" "$(rpc tppeak.mesh set_usteer '{"enabled":true,"min_snr":0}')" '"ok":true'
+expect "usteer auf dem LAN" "$(uci -q get usteer.@usteer[0].network)" 'lan'
+expect "usteer als eingeschaltet vermerkt" "$(rpc tppeak.mesh get '{}')" '"enabled":true'
+expect "usteer ausschalten" "$(rpc tppeak.mesh set_usteer '{"enabled":false,"min_snr":0}')" '"ok":true'
+expect "usteer als ausgeschaltet vermerkt" "$(rpc tppeak.mesh get '{}')" '"enabled":false'
+
+rpc tppeak.mesh set_roaming "$(roam true false false c3d4)" >/dev/null
+rpc tppeak.mesh export_group '{}' | jsonfilter -e '@.result[1].content' > /tmp/mesh.json
+expect "Gruppendatei erstellt" "$(jsonfilter -i /tmp/mesh.json -e '@.format')" 'tppeak-mesh'
+expect "Gruppendatei enthält den WLAN-Namen" "$(jsonfilter -i /tmp/mesh.json -e '@.ssid')" 'Beispielnetz'
+expect "Gruppendatei enthält die Kennung" "$(jsonfilter -i /tmp/mesh.json -e '@.roaming.domain')" 'c3d4'
+if grep -qF "$ADMIN2" /tmp/mesh.json || grep -q 'root:' /tmp/mesh.json; then fail "kein Admin-Passwort in der Gruppendatei" "gefunden"; else pass "kein Admin-Passwort in der Gruppendatei"; fi
+mesh_import() { ucode -e 'import { readfile } from "fs"; printf("%J", { content: readfile(ARGV[0]) });' -- "$1"; }
+sed 's/Beispielnetz/Mesh-Gruppe/; s/"c3d4"/"e5f6"/; s/"country": *"DE"/"country":"AT"/' /tmp/mesh.json > /tmp/mesh2.json
+expect "Gruppendatei einlesen" "$(rpc tppeak.mesh import_group "$(mesh_import /tmp/mesh2.json)")" '"ok":true'
+expect "WLAN-Name übernommen" "$(uci -q get wireless.default_radio1.ssid)" 'Mesh-Gruppe'
+expect "Land übernommen" "$(uci -q get wireless.radio0.country)" 'AT'
+expect "Gruppenkennung übernommen" "$(uci -q get wireless.default_radio0.mobility_domain)" 'e5f6'
+expect "Gast-WLAN unverändert" "$(uci -q get wireless.guest_radio0.ssid)" 'Gast'
+echo 'kein json' > /tmp/mesh3.json
+expect "Unsinn abgelehnt" "$(rpc tppeak.mesh import_group "$(mesh_import /tmp/mesh3.json)")" 'invalid'
+sed 's/tppeak-mesh/anderes/' /tmp/mesh.json > /tmp/mesh3.json
+expect "falsches Format abgelehnt" "$(rpc tppeak.mesh import_group "$(mesh_import /tmp/mesh3.json)")" 'invalid'
+sed 's/"c3d4"/"zzzz"/' /tmp/mesh.json > /tmp/mesh3.json
+expect "ungültige Gruppenkennung abgelehnt" "$(rpc tppeak.mesh import_group "$(mesh_import /tmp/mesh3.json)")" 'invalid'
+ucode -e 'import { readfile } from "fs"; let d = json(readfile("/tmp/mesh.json")); d.key = ARGV[0]; printf("%J", d);' -- "$ADMIN2" > /tmp/mesh3.json
+expect "Admin-Passwort als WLAN-Schlüssel abgelehnt" "$(rpc tppeak.mesh import_group "$(mesh_import /tmp/mesh3.json)")" 'invalid'
+ucode -e 'import { readfile } from "fs"; let d = json(readfile("/tmp/mesh.json")); d.ssid = "Gast"; printf("%J", d);' > /tmp/mesh3.json
+expect "Name des Gastnetzes abgelehnt" "$(rpc tppeak.mesh import_group "$(mesh_import /tmp/mesh3.json)")" 'invalid'
+expect "abgelehnte Dateien ändern nichts" "$(uci -q get wireless.default_radio1.ssid)" 'Mesh-Gruppe'
+keep=$SID; SID=$NONE
+expect "Export ohne Anmeldung gesperrt" "$(rpc tppeak.mesh export_group '{}')" '-32002'
+expect "Import ohne Anmeldung gesperrt" "$(rpc tppeak.mesh import_group '{"content":"x"}')" '-32002'
+SID=$keep
 
 echo "== Startseite"
 keep=$SID; SID=$NONE
