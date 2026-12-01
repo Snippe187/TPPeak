@@ -15,9 +15,9 @@ per Shell bestätigen.
 ## Status (2026-12-01)
 Grundgerüst. Die Oberfläche läuft mit dem Entwicklungsserver (simuliertes Backend).
 In GitHub Actions: Backend in einem OpenWrt-25.12.6-Container (x86_64, Beispielkonfiguration)
-227 von 227 Prüfungen bestanden (inklusive Geräteregeln, WLAN-Zeitplan, Gastnetz in beiden Betriebsarten, feste IPs, Mesh-Einstellungen, Sicherung und Status; kein echtes WLAN, kein
+449 von 449 Prüfungen bestanden (alle bisherigen Module bis WireGuard; kein echtes WLAN, kein
 Datenverkehr); das v1-Image lässt sich bauen
-(7 602 766 Bytes mit wpad-mbedtls und usteer).
+(8 716 878 Bytes mit allen bisherigen Paketen).
 **Nicht getestet:** Oberfläche zusammen mit dem echten Backend im Browser, uci-defaults, WLAN,
 Start des Images, alles auf echter Hardware.
 
@@ -38,13 +38,13 @@ Zähler des WAN-Ports bei Hardware-Offloading stimmen.
 | 5 | `guest` | Gastnetz | gebaut, Router- und AP-Modus, nur IPv4; nur im Container getestet |
 | 6 | `devices` | Geräteliste: Name, Kategorie, Blacklist/Whitelist, Verlauf | gebaut; im Container getestet |
 | 7 | `leases` | Feste IP-Zuweisungen (Liste startet leer) | gebaut, nur Router-Modus; nur im Container getestet |
-| 8 | `wireguard` | Fernzugriff: VPN-Server, Clients mit auf dem Gerät erzeugten Schlüsseln, Konfiguration einmalig angezeigt (kein QR-Code) | gebaut, nur Router-Modus; Backend noch nicht getestet |
-| 9 | `qos` | Priorisierung: Bandbreite begrenzen, gleichmäßig verteilen, Geräte beim Hochladen bevorzugen | gebaut, nur Router-Modus; Backend noch nicht getestet; Anwendungsprofile fehlen |
-| 10 | `adblock` | Werbe-/Tracker-Blocker (DNS, Hosts-Listen, Ausnahmen) | gebaut; Backend noch nicht getestet; wirkt nur bei Geräten mit diesem Gerät als DNS-Server |
-| 11 | `parental` | Kindersicherung: Profile, Internet-Pause nach Zeitplan und von Hand, Webseiten-/Kategorie-Sperren, Erwachsenenfilter über Familien-DNS | gebaut, nur Router-Modus; Backend noch nicht getestet |
+| 8 | `wireguard` | Fernzugriff: VPN-Server, Clients mit auf dem Gerät erzeugten Schlüsseln, Konfiguration einmalig angezeigt (kein QR-Code) | gebaut, nur Router-Modus; im Container getestet; QR-Code in Arbeit |
+| 9 | `qos` | Priorisierung: Bandbreite begrenzen, gleichmäßig verteilen, Geräte beim Hochladen bevorzugen | gebaut, nur Router-Modus; im Container getestet; Anwendungsprofile fehlen |
+| 10 | `adblock` | Werbe-/Tracker-Blocker (DNS, Hosts-Listen, Ausnahmen) | gebaut; im Container getestet; wirkt nur bei Geräten mit diesem Gerät als DNS-Server |
+| 11 | `parental` | Kindersicherung: Profile, Internet-Pause nach Zeitplan und von Hand, Webseiten-/Kategorie-Sperren, Erwachsenenfilter über Familien-DNS | gebaut, nur Router-Modus; im Container getestet |
 | 12 | `netmap` | Netzwerkkarte | gebaut (SVG, aktualisiert alle 5 s); im Container getestet |
 | 13 | `schedules` | Zeitpläne | Baustein gebaut und in `radios` und `parental` genutzt; eigene Übersichtsseite fehlt |
-| 14 | `security` | Hinweise bei unbekannten Geräten und vielen SSH-Fehl-Anmeldungen, Symbol in der Kopfzeile | gebaut; Backend noch nicht getestet; Fehl-Logins der Weboberfläche werden nicht erfasst |
+| 14 | `security` | Hinweise bei unbekannten Geräten und vielen SSH-Fehl-Anmeldungen, Symbol in der Kopfzeile | gebaut; im Container getestet; Fehl-Logins der Weboberfläche werden nicht erfasst |
 | 15 | `speedtest` | Speedtest mit Verlauf | geplant |
 | 16 | `backup` | Sicherung, wöchentlich, auch SMB | Grundgerüst (manuell; wöchentlich, SMB, Verschlüsselung fehlen) |
 | 17 | `mesh` | Mesh / Roaming (Gruppe per Kabel, 802.11r/k/v, usteer) | gebaut, im Container getestet; kein Funk-Mesh; nicht mit zwei echten Geräten erprobt |

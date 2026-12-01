@@ -28,6 +28,7 @@ auch das beschreibbare Overlay.
 |---|---|---|---|
 | 2026-12-01 | Grundgerüst, OpenWrt 25.12.6, ohne Pakete späterer Module | 7 275 086 Bytes (ca. 48 %) | 15 204 352 Bytes |
 | 2026-12-01 | alle bisherigen Module, mit wpad-mbedtls (11v) und usteer | 7 602 766 Bytes (ca. 50 %) | 15 204 352 Bytes |
+| 2026-12-01 | alle Module bis WireGuard, mit sqm-scripts, dnsmasq-full, wireguard-tools | 8 716 878 Bytes (ca. 57 %) | 15 204 352 Bytes |
 
 ## Kindersicherung
 `dnsmasq-full` (199 KiB statt 143 KiB für `dnsmasq`, +56 KiB) wegen `nftset`, zieht `nftables-json` (292 KiB) nach.
