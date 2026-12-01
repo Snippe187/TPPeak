@@ -22,7 +22,7 @@ Regeln: DOM nur über `h()`, jeder Text in DE und EN, keine externen Ressourcen.
 | 2 | `backup`, dann `update` | manuelle Sicherung gebaut; offen: wöchentlich, SMB, Verschlüsselung |
 | 3 | `security` | `devices` und `netmap` gebaut (WLAN-Clients, Verlauf im RAM): dieselbe Datenquelle nutzen |
 | 4 | `schedules`, `parental` | Whitelist/Blacklist hier mit durchsetzen |
-| 5 | `adblock`, `wireguard`, `qos` | vor allem Router-Modus (`leases` ist gebaut) |
+| 5 | `adblock`, `wireguard` | vor allem Router-Modus (`leases` und `qos` sind gebaut) |
 | 6 | `peers`, `speedtest` | `peers` braucht ein zweites TPPeak-Gerät zum Testen; `mesh` ist vorbereitet |
 
 ## Entwurfsnotizen

@@ -3,7 +3,7 @@
 'use strict';
 
 import { cursor } from 'uci';
-import { readfile } from 'fs';
+import { readfile, access } from 'fs';
 import { connect } from 'ubus';
 import * as v from 'tppeak.validate';
 import * as netmode from 'tppeak.netmode';
@@ -71,7 +71,8 @@ const methods = {
 				return { error: 'backend' };
 
 			uci.set('tppeak', 'main', 'configured', '1');
-			for (let config in [ 'system', 'wireless', 'network', 'dhcp', 'firewall', 'tppeak' ])
+			for (let config in [ 'system', 'wireless', 'network', 'dhcp', 'firewall', 'tppeak', 'sqm' ])
+				if (config != 'sqm' || access('/etc/config/sqm'))
 				uci.commit(config);
 			netmode.set_services(a.mode);
 			reboot_later();
@@ -87,7 +88,8 @@ const methods = {
 				return { error: 'invalid' };
 			if (!netmode.apply(uci, req.args.mode))
 				return { error: 'backend' };
-			for (let config in [ 'network', 'dhcp', 'wireless', 'firewall', 'tppeak' ])
+			for (let config in [ 'network', 'dhcp', 'wireless', 'firewall', 'tppeak', 'sqm' ])
+				if (config != 'sqm' || access('/etc/config/sqm'))
 				uci.commit(config);
 			netmode.set_services(req.args.mode);
 			reboot_later();

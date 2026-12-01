@@ -8,6 +8,7 @@ import * as v from 'tppeak.validate';
 import * as backupfile from 'tppeak.backupfile';
 import * as netmode from 'tppeak.netmode';
 import * as guestnet from 'tppeak.guestnet';
+import * as qos from 'tppeak.qos';
 import { reboot_later, set_root_password } from 'tppeak.system';
 
 const bus = connect();
@@ -15,6 +16,14 @@ const bus = connect();
 function apply(checked) {
 	if (!backupfile.write(checked.files))
 		return { error: 'backend' };
+	// sqm gehört nicht zur Sicherung: aus den Einstellungen in der TPPeak-Konfiguration neu erzeugen
+	let restored = cursor();
+	qos.apply(restored);
+	for (let config in [ 'firewall', 'tppeak' ])
+		restored.commit(config);
+	if (qos.installed())
+		restored.commit('sqm');
+
 	// Enthält die Sicherung ein aktives Gastnetz, muss auch im AP-Modus die Firewall laufen,
 	// sonst wären die Gäste nicht vom Heimnetz getrennt.
 	netmode.set_services(checked.mode, guestnet.status(cursor()).enabled);

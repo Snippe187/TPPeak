@@ -20,6 +20,7 @@ const devices = [
   { mac: '00:00:5e:00:53:08', ip: '192.168.3.101', hostname: 'gast-handy', online: true, link: '2g', guest: true, category: 'phone', policy: 'none', alias: '' },
 ];
 let allowOnly = false;
+const qos = { enabled: false, down: 0, up: 0, installed: true, priorities: [] };
 const mesh = { roaming: { r: false, k: false, v: false, domain: '' }, usteer: { installed: true, enabled: false, min_snr: 0 } };
 const leases = [];
 const radios = ['2g', '5g'].map((band, i) => ({ id: `radio${i}`, band, enabled: true, schedule: { enabled: false, windows: [], holding: false } }));
@@ -118,6 +119,17 @@ function rpc([session, object, method, args]) {
     return [0, { content: JSON.stringify({ format: 'tppeak-mesh', schema: 1, created: 1, ssid: 'Beispielnetz', key: 'beispiel-schluessel', country: 'DE', roaming: mesh.roaming }) }];
   }
   if (object === 'tppeak.mesh' && method === 'import_group') return [0, { ok: true }];
+  if (object === 'tppeak.qos' && method === 'get') return [0, { mode: info.mode, ...qos }];
+  if (object === 'tppeak.qos' && method === 'set') {
+    if (args.enabled && info.mode !== 'router') return [0, { error: 'router_only' }];
+    Object.assign(qos, { enabled: args.enabled, down: args.down, up: args.up });
+    return [0, { ok: true }];
+  }
+  if (object === 'tppeak.qos' && method === 'set_priority') {
+    qos.priorities = qos.priorities.filter((p) => p.mac !== args.mac);
+    if (args.priority !== 'none') qos.priorities.push({ mac: args.mac, priority: args.priority });
+    return [0, { ok: true }];
+  }
   return [3];
 }
 

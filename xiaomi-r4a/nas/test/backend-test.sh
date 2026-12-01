@@ -49,6 +49,11 @@ config interface 'wan'
 	option proto 'dhcp'
 EOF
 cat > /etc/config/firewall <<'EOF'
+config defaults
+	option input 'REJECT'
+	option output 'ACCEPT'
+	option forward 'REJECT'
+	option flow_offloading '1'
 config zone
 	option name 'lan'
 	option input 'ACCEPT'
@@ -395,6 +400,58 @@ keep=$SID; SID=$NONE
 expect "Export ohne Anmeldung gesperrt" "$(rpc tppeak.mesh export_group '{}')" '-32002'
 expect "Import ohne Anmeldung gesperrt" "$(rpc tppeak.mesh import_group '{"content":"x"}')" '-32002'
 SID=$keep
+
+echo "== Priorisierung"
+qosset() { printf '{"enabled":%s,"down":%s,"up":%s}\n' "$1" "$2" "$3"; }
+prio() { printf '{"mac":"%s","priority":"%s"}\n' "$1" "$2"; }
+Q1='00:00:5e:00:53:41'; Q2='00:00:5e:00:53:42'
+expect "AP-Modus: Einschalten nicht möglich" "$(rpc tppeak.qos set "$(qosset true 90 30)")" 'router_only'
+expect "AP-Modus wird gemeldet" "$(rpc tppeak.qos get '{}')" '"mode":"ap"'
+rpc tppeak set_mode '{"mode":"router"}' >/dev/null
+expect "sqm-scripts installiert" "$(rpc tppeak.qos get '{}')" '"installed":true'
+expect "ungültige Rate abgelehnt (0)" "$(rpc tppeak.qos set "$(qosset true 0 30)")" 'invalid'
+expect "ungültige Rate abgelehnt (zu hoch)" "$(rpc tppeak.qos set "$(qosset true 20000 30)")" 'invalid'
+expect "ungültige Rate abgelehnt (Text)" "$(rpc tppeak.qos set '{"enabled":true,"down":"viel","up":30}')" 'invalid'
+expect "Flow-Offloading vorher an" "$(uci -q get firewall.@defaults[0].flow_offloading)" '1'
+expect "Priorisierung einschalten" "$(rpc tppeak.qos set "$(qosset true 90 30)")" '"ok":true'
+expect "sqm aktiviert" "$(uci -q get sqm.tppeak.enabled)" '1'
+expect "Download in kbit" "$(uci -q get sqm.tppeak.download)" '90000'
+expect "Upload in kbit" "$(uci -q get sqm.tppeak.upload)" '30000'
+expect "am WAN-Port" "$(uci -q get sqm.tppeak.interface)" 'wan'
+expect "cake mit Diffserv-Skript" "$(uci -q get sqm.tppeak.script)" 'layer_cake.qos'
+expect "Verteilung je Gerät (Upload)" "$(uci -q get sqm.tppeak.eqdisc_opts)" 'dual-srchost'
+expect "Verteilung je Gerät (Download)" "$(uci -q get sqm.tppeak.iqdisc_opts)" 'dual-dsthost'
+expect "ankommende Markierungen werden ignoriert" "$(uci -q get sqm.tppeak.squash_ingress)" '1'
+expect "Flow-Offloading ausgeschaltet" "$(uci -q get firewall.@defaults[0].flow_offloading)" '0'
+expect "Gerät bevorzugen" "$(rpc tppeak.qos set_priority "$(prio $Q1 high)")" '"ok":true'
+expect "Gerät zurückstellen" "$(rpc tppeak.qos set_priority "$(prio $Q2 low)")" '"ok":true'
+expect "Markierung Hoch" "$(uci -q get firewall.tppeak_qos_00005e005341.set_dscp)" 'EF'
+expect "Markierung Niedrig" "$(uci -q get firewall.tppeak_qos_00005e005342.set_dscp)" 'CS1'
+expect "Markierung gilt für das Gerät" "$(uci -q get firewall.tppeak_qos_00005e005341.src_mac)" "$Q1"
+expect "ungültiger Vorrang abgelehnt" "$(rpc tppeak.qos set_priority "$(prio $Q1 sehr)")" 'invalid'
+expect "ungültige MAC abgelehnt" "$(rpc tppeak.qos set_priority "$(prio zz high)")" 'invalid'
+expect "Vorränge werden gemeldet" "$(rpc tppeak.qos get '{}')" '"priority":"low"'
+uci set firewall.@zone[0].device='br-lan'
+uci set firewall.@zone[1].device='wan'
+ruleset=$(fw4 print 2>/dev/null)
+uci revert firewall
+expect "fw4 setzt das DSCP-Feld (Hoch)" "$ruleset" 'dscp set ef'
+expect "fw4 setzt das DSCP-Feld (Niedrig)" "$ruleset" 'dscp set cs1'
+echo "$ruleset" | grep -i 'dscp set' | sed 's/^[[:space:]]*/      Regel: /'
+expect "Vorrang entfernen" "$(rpc tppeak.qos set_priority "$(prio $Q1 none)")" '"ok":true'
+expect "Regel entfernt" "$(uci -q get firewall.tppeak_qos_00005e005341 || echo weg)" 'weg'
+expect "andere Regel bleibt" "$(uci -q get firewall.tppeak_qos_00005e005342.set_dscp)" 'CS1'
+expect "Gerätedaten bleiben bei Vorrang erhalten" "$(rpc tppeak.devices set '{"mac":"00:00:5e:00:53:42","alias":"Test","category":"none","policy":"none"}'; uci -q get tppeak.dev_00005e005342.priority)" 'low'
+expect "Priorisierung ausschalten" "$(rpc tppeak.qos set "$(qosset false 90 30)")" '"ok":true'
+expect "sqm deaktiviert" "$(uci -q get sqm.tppeak.enabled)" '0'
+expect "Markierungen entfernt" "$(uci show firewall | grep -c tppeak_qos)" '0'
+expect "Flow-Offloading wiederhergestellt" "$(uci -q get firewall.@defaults[0].flow_offloading)" '1'
+rpc tppeak.qos set "$(qosset true 50 10)" >/dev/null
+expect "Wechsel auf AP schaltet ab" "$(rpc tppeak set_mode '{"mode":"ap"}'; uci -q get sqm.tppeak.enabled)" '0'
+expect "Einstellungen bleiben gespeichert" "$(rpc tppeak.qos get '{}')" '"down":50'
+expect "Markierungen im AP-Modus entfernt" "$(uci show firewall | grep -c tppeak_qos)" '0'
+rpc tppeak.qos set_priority "$(prio $Q2 none)" >/dev/null
+rpc tppeak.qos set "$(qosset false 50 10)" >/dev/null
 
 echo "== Startseite"
 keep=$SID; SID=$NONE

@@ -16,7 +16,7 @@ auch das beschreibbare Overlay.
 | Modul | Paket | Bedenken |
 |---|---|---|
 | wireguard | `kmod-wireguard`, `wireguard-tools` | gering erwartet |
-| qos | `sqm-scripts` | CPU-Last bei hohen Datenraten |
+| qos | `sqm-scripts` (zieht `tc`, `kmod-sched-cake`, `kmod-ifb` nach) | im Image vorgesehen, Größe noch nicht gemessen; CPU-Last bei hohen Datenraten nicht gemessen |
 | adblock | `adblock-lean` oder `adblock` | RAM für Listen; Verfügbarkeit im Paketfeed prüfen |
 | mesh | `usteer` (26 KiB), `wpad-mbedtls` (854 KiB statt 508 KiB für `wpad-basic-mbedtls`) | im Image, gebaut und gemessen (siehe Messwerte). `wpad-mesh-mbedtls` (756 KiB) nur für ein Funk-Mesh nötig |
 | backup (SMB) | CIFS-Kernelmodul oder `smbclient` | Samba-Werkzeuge können groß sein |

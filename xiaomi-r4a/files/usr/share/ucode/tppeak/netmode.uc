@@ -3,6 +3,7 @@
 
 import * as guestnet from 'tppeak.guestnet';
 import * as enforce from 'tppeak.enforce';
+import * as qos from 'tppeak.qos';
 
 const ROUTER_SERVICES = [ 'dnsmasq', 'odhcpd', 'firewall' ];
 
@@ -49,6 +50,7 @@ export function apply(uci, mode) {
 	uci.set('network', bridge, 'ports', ports);
 	uci.set('tppeak', 'main', 'mode', mode);
 	enforce.apply(uci);
+	qos.apply(uci);
 	return true;
 };
 

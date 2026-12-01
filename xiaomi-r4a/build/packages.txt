@@ -12,3 +12,5 @@ ucode-mod-ubus
 -wpad-basic-mbedtls
 wpad-mbedtls
 usteer
+# Priorisierung: cake-Warteschlange (zieht tc, kmod-sched-cake und kmod-ifb nach)
+sqm-scripts

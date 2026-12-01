@@ -96,3 +96,17 @@ Variante die Basisvariante im Image, dazu kommt `usteer`.
 - **Am Gerät zu prüfen:** ob die Optionsnamen (`ieee80211r`, `mobility_domain`, `ft_psk_generate_local`,
   `ieee80211k`, `bss_transition`) so von netifd/hostapd verstanden werden, ob der Wechsel mit echten
   Geräten klappt, usteer-Verhalten, Funkkanäle (noch nicht über die Oberfläche einstellbar).
+
+## Priorisierung (QoS)
+Nur im Router-Modus. `sqm-scripts` (Skript `layer_cake.qos`, cake) am WAN-Port begrenzt Download und Upload
+und verteilt gleichmäßig je Gerät (`dual-srchost` / `dual-dsthost`). Je Gerät lässt sich der **Upload** bevorzugen
+(DSCP EF → Klasse Voice) oder zurückstellen (CS1 → Bulk): fw4 setzt das DSCP-Feld der Pakete des Geräts
+(Regel `tppeak_qos_<mac>`, Ziel `DSCP`). Der **Download** lässt sich nicht je Gerät priorisieren: ankommende
+Markierungen werden ignoriert (`squash_ingress`), und die Pakete sind vor einer eigenen Markierung schon durch.
+- Einstellungen stehen in `tppeak.qos`; der sqm-Abschnitt wird daraus erzeugt (er gehört nicht zur Sicherung
+  und wird beim Einspielen neu erzeugt). Offloading der Firewall wird beim Einschalten abgeschaltet und beim
+  Ausschalten wiederhergestellt, weil es die Warteschlange umgeht.
+- Im Access-Point-Modus wird alles abgeschaltet: dort ist das Gerät nicht das Gateway.
+- **Am Gerät zu prüfen:** Optionsnamen von sqm (`qdisc_really_really_advanced`, `iqdisc_opts`, `eqdisc_opts`),
+  ob der Dienst startet, ob die Markierung in cake ankommt, höchste mögliche Rate auf dem MT7621 (nicht
+  gemessen), Zusammenspiel mit Hardware-Offloading.
