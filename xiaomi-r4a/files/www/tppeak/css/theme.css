@@ -12,7 +12,7 @@ body{margin:0;min-height:100vh;color:var(--text);font:15px/1.5 system-ui,"Segoe 
 header{display:flex;align-items:center;gap:12px;padding:16px 24px;flex-wrap:wrap}
 header img{width:44px;height:44px}
 header .brand{font-size:1.4rem;font-weight:700;margin-right:auto}
-.layout{display:grid;grid-template-columns:230px 1fr;gap:24px;padding:0 24px 48px}
+.layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:24px;padding:0 24px 48px}
 nav{display:flex;flex-direction:column;gap:6px}
 nav h2,.section-title{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--sand);margin:14px 0 4px}
 .section-title{border-bottom:1px solid var(--line);padding-bottom:6px}
@@ -39,5 +39,5 @@ table{width:100%;border-collapse:collapse}
 th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
 th{color:var(--sand);font-size:.8rem;text-transform:uppercase}
 td input{width:100%;min-width:140px}
-@media(max-width:760px){.layout{grid-template-columns:1fr;padding:0 12px 32px;gap:8px}
+@media(max-width:760px){.layout{grid-template-columns:minmax(0,1fr);padding:0 12px 32px;gap:8px}
   nav{flex-direction:row;overflow-x:auto}nav h2{display:none}nav a{white-space:nowrap}header{padding:12px}}
