@@ -15,7 +15,7 @@ per Shell bestätigen.
 ## Status (2026-12-01)
 Grundgerüst. Die Oberfläche läuft mit dem Entwicklungsserver (simuliertes Backend).
 In GitHub Actions: Backend in einem OpenWrt-25.12.6-Container (x86_64, Beispielkonfiguration)
-136 von 136 Prüfungen bestanden (inklusive Geräteregeln, WLAN-Zeitplan, Gastnetz, Sicherung und Status; kein echtes WLAN, kein
+185 von 185 Prüfungen bestanden (inklusive Geräteregeln, WLAN-Zeitplan, Gastnetz in beiden Betriebsarten, feste IPs, Sicherung und Status; kein echtes WLAN, kein
 Datenverkehr); das v1-Image lässt sich bauen
 (7 275 086 Bytes).
 **Nicht getestet:** Oberfläche zusammen mit dem echten Backend im Browser, uci-defaults, WLAN,
@@ -35,14 +35,14 @@ Zähler des WAN-Ports bei Hardware-Offloading stimmen.
 | 2 | `system` | Admin-Passwort getrennt vom WLAN-Passwort | Grundgerüst |
 | 3 | `system` | Access Point / Router umschaltbar | Grundgerüst |
 | 4 | `radios` | 2,4 / 5 GHz einzeln, Zeitplan | gebaut; im Container getestet |
-| 5 | `guest` | Gastnetz | gebaut, Router- und AP-Modus, nur IPv4; AP-Modus bisher nur im Container getestet |
+| 5 | `guest` | Gastnetz | gebaut, Router- und AP-Modus, nur IPv4; nur im Container getestet |
 | 6 | `devices` | Geräteliste: Name, Kategorie, Blacklist/Whitelist, Verlauf | gebaut; im Container getestet |
-| 7 | `leases` | Feste IP-Zuweisungen (Liste startet leer) | gebaut, nur Router-Modus; Backend nur im Container getestet |
+| 7 | `leases` | Feste IP-Zuweisungen (Liste startet leer) | gebaut, nur Router-Modus; nur im Container getestet |
 | 8 | `wireguard` | Fernzugriff | geplant |
 | 9 | `qos` | Priorisierung | geplant |
 | 10 | `adblock` | Werbe-/Tracker-Blocker | geplant |
 | 11 | `parental` | Kindersicherung | geplant |
-| 12 | `netmap` | Netzwerkkarte | gebaut (SVG, aktualisiert alle 5 s); Backend-Teil nur im Container getestet |
+| 12 | `netmap` | Netzwerkkarte | gebaut (SVG, aktualisiert alle 5 s); im Container getestet |
 | 13 | `schedules` | Zeitpläne | geplant |
 | 14 | `security` | Sicherheits-Hinweise | geplant |
 | 15 | `speedtest` | Speedtest mit Verlauf | geplant |
