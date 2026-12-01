@@ -23,3 +23,5 @@ dnsmasq-full
 openssl-util
 kmod-fs-cifs
 cifsmount
+# TPPeak-Geräte im Netzwerk: mDNS-Dienst (19 KB)
+umdns

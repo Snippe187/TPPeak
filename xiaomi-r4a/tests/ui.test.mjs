@@ -16,6 +16,7 @@ import { timeline } from '../files/www/tppeak/js/core/presence.js';
 import { encodeWindow, decodeWindow, formatDays } from '../files/www/tppeak/js/core/schedule.js';
 import { validIpv4, validMac } from '../files/www/tppeak/js/core/validate.js';
 import { groupOf, groupDevices, layout } from '../files/www/tppeak/js/core/netmap.js';
+import { peerUrl } from '../files/www/tppeak/js/modules/peers/index.js';
 import { buildMatrix } from '../files/www/tppeak/js/core/qr.js';
 import { inspectBackup } from '../files/www/tppeak/js/core/backupfile.js';
 
@@ -193,4 +194,12 @@ test('Zeitpläne: Tage als Kurztext', () => {
   assert.equal(formatDays([1, 3, 4, 5, 7], names), 'Mo, Mi–Fr, So');
   assert.equal(formatDays([5, 1, 1], names), 'Mo, Fr');
   assert.equal(formatDays([1, 2, 3, 4, 5, 6, 7], names), null);
+});
+
+test('Peers: Link nur aus privaten IPv4-Adressen', () => {
+  assert.equal(peerUrl('192.168.1.21'), 'http://192.168.1.21/');
+  assert.equal(peerUrl('10.0.0.5'), 'http://10.0.0.5/');
+  assert.equal(peerUrl('172.20.1.1'), 'http://172.20.1.1/');
+  for (const bad of ['8.8.8.8', '172.32.0.1', '127.0.0.1', '192.168.001.5', '192.168.1.256', 'example.org', 'javascript:alert(1)', '192.168.1.1/evil', '', null, undefined])
+    assert.equal(peerUrl(bad), null, String(bad));
 });

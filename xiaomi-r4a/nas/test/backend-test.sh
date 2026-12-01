@@ -228,6 +228,41 @@ expect "Speedtest endet und trägt ein Ergebnis ein" "$(rpc tppeak.speedtest get
 expect "Speedtest läuft danach nicht mehr" "$(rpc tppeak.speedtest get '{}' | tr -d '[:space:]')" '"running":false'
 expect "Upload-Datei aufgeräumt" "$(ls /tmp/tppeak/speedtest.upload 2>&1)" 'No such file'
 
+echo "== TPPeak-Geräte im Netzwerk"
+keep=$SID; SID=$NONE
+expect "Geräteliste ohne Anmeldung gesperrt" "$(rpc tppeak.peers get '{}')" '-32002'
+expect "Suche ohne Anmeldung gesperrt" "$(rpc tppeak.peers scan '{}')" '-32002'
+SID=$keep
+expect "umdns ist installiert" "$(ls /usr/sbin/umdns 2>&1)" '/usr/sbin/umdns'
+expect "Ankündigung anfangs an" "$(rpc tppeak.peers get '{}' | tr -d '[:space:]')" '"announce":true'
+expect "Dienstdatei steht nach dem Abruf" "$(cat /etc/umdns/tppeak.json 2>&1)" '"service": "_tppeak._tcp.local"'
+expect "Dienstdatei nennt das Modell" "$(cat /etc/umdns/tppeak.json)" 'device=xiaomi-r4a'
+expect "Dienstdatei nennt die Version" "$(cat /etc/umdns/tppeak.json)" 'version='
+expect "Dienstdatei nennt den Hostnamen" "$(cat /etc/umdns/tppeak.json)" "\"instance\": \"$(uci -q get system.@system[0].hostname)\""
+expect "Ankündigung ausschalten" "$(rpc tppeak.peers set '{"announce":false}')" '"ok":true'
+expect "Dienstdatei entfernt" "$(ls /etc/umdns/tppeak.json 2>&1)" 'No such file'
+expect "Ankündigung eingeschaltet" "$(rpc tppeak.peers set '{"announce":true}')" '"ok":true'
+expect "Dienstdatei wieder da" "$(cat /etc/umdns/tppeak.json 2>&1)" '_tppeak._tcp.local'
+expect "falscher Typ abgelehnt" "$(rpc tppeak.peers set '{"announce":"ja"}')" '"result":[2]'
+cat > /tmp/peers-test.uc <<'EOS'
+import * as p from 'tppeak.peers';
+let browse = { '_tppeak._tcp': {
+	wohnzimmer: { iface: 'br-lan', port: 80, ipv4: '192.168.1.21' }, buero: { ipv4: [ '192.168.1.22' ] },
+	boese: { ipv4: '8.8.8.8' }, doppelt: { ipv4: '192.168.1.21' } }, '_ssh._tcp': { x: { ipv4: '192.168.1.30' } } };
+let info = '{"jsonrpc":"2.0","id":1,"result":[0,{"product":"TPPeak","device":"xiaomi-r4a","version":"0.1.0","configured":true,"mode":"ap"}]}';
+printf('%J', [
+	p.valid_ip('192.168.1.5'), p.valid_ip('10.0.0.1'), p.valid_ip('172.16.0.1'), p.valid_ip('172.32.0.1'), p.valid_ip('8.8.8.8'),
+	p.valid_ip('127.0.0.1'), p.valid_ip('192.168.001.5'), p.valid_ip('192.168.1.256'), p.valid_ip('169.254.1.1'), p.valid_ip(null),
+	p.parse_browse(browse), p.clean_name('a<b'),
+	p.parse_info(info), p.parse_info(replace(info, 'TPPeak', 'Anderes')), p.parse_info(replace(info, '0.1.0', '0 1')), p.parse_info(replace(info, '"ap"', '"x"'))
+]);
+EOS
+expect "Peer-Prüfungen (Adressen, Browse-Auswertung, Info-Antwort)" "$(ucode /tmp/peers-test.uc | tr -d '[:space:]')" '[true,true,true,false,false,false,false,false,true,false,[{"name":"wohnzimmer","ip":"192.168.1.21"},{"name":"buero","ip":"192.168.1.22"}],"?",{"device":"xiaomi-r4a","version":"0.1.0","mode":"ap","configured":true},null,null,null]'
+expect "Suche starten" "$(rpc tppeak.peers scan '{}')" '"ok":true'
+i=0; sleep 1; while [ -e /tmp/tppeak/peers.running ] && [ "$i" -lt 60 ]; do sleep 1; i=$((i + 1)); done
+expect "Suche endet ohne Fehler im Dienst (ohne laufenden umdns: Hinweis, keine Geräte)" "$(rpc tppeak.peers get '{}' | tr -d '[:space:]')" '"peers":[]'
+expect "Suche läuft danach nicht mehr" "$(rpc tppeak.peers get '{}' | tr -d '[:space:]')" '"running":false'
+
 echo "== Gastnetz"
 guest() { printf '{"enabled":%s,"ssid":"%s","key":"%s"}\n' "$1" "$2" "$3"; }
 GKEY='container-test-gast'

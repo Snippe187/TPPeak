@@ -203,3 +203,11 @@ Sicherung erstellen, optional verschlüsseln, Freigabe einhängen, Datei schreib
 (Server, Freigabe, Ordner, Benutzer, Version, Aufbewahrung, Schalter); die Passwörter liegen in zwei Dateien außerhalb von uci
 (siehe SICHERHEIT.md). Im Browser erkennt `core/backupfile.js` die verschlüsselte Hülle und fragt das Passwort ab, auch im
 Einrichtungsassistenten. Im Image: `openssl-util`, `kmod-fs-cifs`, `cifsmount`.
+
+## TPPeak-Geräte im Netzwerk
+Ankündigung: `tppeak.peers` schreibt `/etc/umdns/tppeak.json` (Dienst `_tppeak._tcp.local`, Instanz = Hostname, Port 80,
+TXT: Produkt, Modell, Version) und lässt umdns neu laden; geschrieben wird nur bei einer Änderung (Hostname, Version,
+Schalter `tppeak.peers.announce`). Suche: `/usr/libexec/tppeak/peers-scan.uc` als eigener Prozess: `umdns update`, drei
+Sekunden warten, `umdns browse`, eigene Adresse aussortieren, jedes Gerät per `tppeak.info` prüfen. Ergebnis in
+`/tmp/tppeak/peers.json` (Arbeitsspeicher). Gleiche Hostnamen können dazu führen, dass ein Gerät in der Liste fehlt (umdns
+führt Einträge nach Instanzname). Im Image: `umdns`.

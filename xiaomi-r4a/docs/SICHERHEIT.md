@@ -93,3 +93,14 @@ NAT NUR für dieses Subnetz Richtung LAN, Gäste dürfen nicht in private Netze.
 - **Aufräumen:** Optional bleiben nur die neuesten N Dateien. Gelöscht wird ausschließlich, was dem Muster
   `tppeak-backup-JJJJMMTT-HHMM[.enc].json` entspricht, und nur im gewählten Ordner. 0 = nie löschen.
 - **Wöchentlich:** cron sonntags 03:15; das Skript läuft nur, wenn die Option an ist und die Uhr per NTP bestätigt wurde.
+
+## TPPeak-Geräte im Netzwerk (mDNS)
+- Das Gerät kündigt sich per mDNS an (Dienst `_tppeak._tcp`, Name, Modell, Version); abschaltbar. Die Version ist über
+  `tppeak.info` ohnehin ohne Anmeldung abrufbar.
+- Was per mDNS eintrifft, ist fremde Eingabe. Nur **private IPv4-Adressen** (10/8, 172.16/12, 192.168/16, 169.254/16)
+  werden beachtet, höchstens 16 Geräte. Der Name aus dem Netz wird nur angezeigt (strenge Zeichenprüfung), nie ausgewertet.
+- Jedes Gerät wird nachgeprüft: eine feste Anfrage `tppeak.info` an `http://<Adresse>/ubus` (3 s Zeitgrenze, Antwort höchstens
+  4 KiB, Produkt/Modell/Version/Betriebsart streng geprüft). Die Angaben in der Liste stammen aus dieser Antwort, nicht aus
+  dem mDNS-Text. Es werden keine Anmeldedaten gesendet.
+- Der Link „Oberfläche öffnen“ wird nur aus der geprüften Adresse gebaut (`http://<ip>/`), nie aus mitgeschickten Adressen.
+- Ein Gerät im Netz kann sich als TPPeak ausgeben; es erscheint dann nur in der Liste, mehr passiert nicht.

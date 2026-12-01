@@ -23,6 +23,7 @@ let allowOnly = false;
 const wg = { enabled: false, port: 51820, endpoint: '', mgmt: false, peers: [] };
 const parental = { profiles: [] };
 const speedtest = { results: [], finish: 0 };
+const peersState = { announce: true, peers: [], updated: 0, finish: 0 };
 const backupTarget = { settings: { weekly: false, host: '', share: '', dir: '', user: '', vers: '3.0', keep: 8, encrypt: false }, has_smb: false, has_key: false, status: {}, finish: 0 };
 const CATEGORIES = { social: ['facebook.com', 'instagram.com', 'tiktok.com', 'snapchat.com'], video: ['youtube.com', 'netflix.com', 'twitch.tv'], games: ['steampowered.com', 'roblox.com'], chat: ['discord.com', 'whatsapp.com'] };
 const adblock = { enabled: false, sources: [], own: [], allow: [], count: 0, updated: 0, error: null, running: false };
@@ -77,6 +78,23 @@ function rpc([session, object, method, args]) {
   if (object === 'tppeak.speedtest' && method === 'start') {
     if (speedtest.finish > 0) return [0, { error: 'busy' }];
     speedtest.finish = Date.now() + 6000;
+    return [0, { ok: true }];
+  }
+  if (object === 'tppeak.peers' && method === 'get') {
+    if (peersState.finish && Date.now() >= peersState.finish) {
+      peersState.updated = Math.floor(Date.now() / 1000);
+      peersState.peers = [
+        { name: 'wohnzimmer', ip: '192.168.1.21', device: 'xiaomi-r4a', version: '0.1.0', mode: 'ap', configured: true },
+        { name: 'buero', ip: '192.168.1.22', device: 'xiaomi-r4a', version: '0.1.0', mode: 'ap', configured: false },
+      ];
+      peersState.finish = 0;
+    }
+    return [0, { announce: peersState.announce, installed: true, running: peersState.finish > 0, peers: peersState.peers, updated: peersState.updated, error: null, max_peers: 16 }];
+  }
+  if (object === 'tppeak.peers' && method === 'set') { peersState.announce = args.announce; return [0, { ok: true }]; }
+  if (object === 'tppeak.peers' && method === 'scan') {
+    if (peersState.finish > 0) return [0, { error: 'busy' }];
+    peersState.finish = Date.now() + 4000;
     return [0, { ok: true }];
   }
   if (object === 'tppeak.schedules' && method === 'get') {
