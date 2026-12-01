@@ -14,11 +14,17 @@
 - Sitzungsschlüssel liegt in `sessionStorage`; keine Content-Security-Policy.
 - `rfc1918_filter` bleibt an. Die Oberfläche nie ins Internet freigeben; Fernzugriff nur über WireGuard.
 
+## Im Container geprüft (2026-12-01, OpenWrt 25.12.6 x86_64, 31 Prüfungen bestanden)
+- ACL: ohne Anmeldung gesperrt; `root` erhält nach der Anmeldung die TPPeak-Rechte.
+- `passwd` über `popen` und der ucode-Modulpfad `tppeak.*` funktionieren.
+- `set_admin_password` prüft das alte Passwort asynchron (`bus.defer`). Der frühere blockierende
+  Aufruf an rpcd aus rpcd heraus bekam keine Antwort.
+- Text nach einem Nullbyte kommt nicht im Backend an; geprüft und gesetzt wird der gekürzte Wert.
+  Die Oberfläche lehnt Nullbytes vorher ab.
+
 ## Am Gerät zu prüfen
-- `set_admin_password` fragt aus rpcd heraus wieder rpcd (`session login`). Das kann blockieren.
-  Dann die Prüfung des alten Passworts anders lösen.
-- Rechtevergabe: Standard-`/etc/config/rpcd` gibt `root` alle ACL-Gruppen. Bestätigen.
-- `passwd` über `popen` und der Modulpfad `tppeak.*` für ucode.
+- Dasselbe mit der echten Standardkonfiguration des Routers (der Test nutzt Beispielkonfigurationen).
+- `uci-defaults`, Neustart, WLAN, Portnamen und Erreichbarkeit nach dem Umschalten.
 
 ## Repo
 Öffentlich. Keine Schlüssel, Passwörter, Sicherungen, echten MAC- oder IP-Daten.

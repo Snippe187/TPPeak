@@ -4,7 +4,7 @@
 
 Eigene, OpenWrt-basierte Firmware-Oberfläche für Geräte im Heimnetz.
 
-> **Status:** Grundgerüst. Noch nichts davon lief auf echter Hardware.
+> **Status:** Grundgerüst. Backend im OpenWrt-Container getestet. Noch nichts davon lief auf echter Hardware.
 
 ## Geräte
 

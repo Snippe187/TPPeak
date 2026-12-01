@@ -24,4 +24,6 @@ auch das beschreibbare Overlay.
 | update | `uclient-fetch`, `ca-bundle`, `libustream-*` | teils schon im Standardumfang |
 
 ## Messwerte
-Noch keine.
+| Datum | Stand | Sysupgrade-Image (v1) | Grenze |
+|---|---|---|---|
+| 2026-12-01 | Grundgerüst, OpenWrt 25.12.6, ohne Pakete späterer Module | 7 275 086 Bytes (ca. 48 %) | 15 204 352 Bytes |

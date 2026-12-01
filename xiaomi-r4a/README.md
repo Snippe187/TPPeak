@@ -14,7 +14,10 @@ per Shell bestätigen.
 
 ## Status (2026-12-01)
 Grundgerüst. Die Oberfläche läuft mit dem Entwicklungsserver (simuliertes Backend).
-**Nicht getestet:** ucode-Backend, uci-defaults, Build-Skript, alles auf echter Hardware.
+In GitHub Actions: Backend in einem OpenWrt-25.12.6-Container (x86_64, Beispielkonfiguration)
+31 von 31 Prüfungen bestanden; das v1-Image lässt sich bauen (7 275 086 Bytes).
+**Nicht getestet:** Oberfläche zusammen mit dem echten Backend im Browser, uci-defaults, WLAN,
+Start des Images, alles auf echter Hardware.
 
 ## Funktionen
 | Nr. | Modul | Funktion | Stand |
@@ -50,11 +53,11 @@ node --test tests/ui.test.mjs
 Adresse: <http://127.0.0.1:8087>
 
 ## Bauen
-`build/build.sh` nutzt den OpenWrt ImageBuilder (Linux/WSL). Noch nie ausgeführt.
+`build/build.sh` nutzt den OpenWrt ImageBuilder (Linux).
 Vorgesehen ist OpenWrt 25.12.6 (am 2026-12-01 aktuell laut downloads.openwrt.org). Beide Profile sind in
 dessen `profiles.json` vorhanden. GitHub Actions (`.github/workflows/xiaomi-r4a.yml`) testet das Backend und baut das Image probeweise,
 ohne es zu veröffentlichen.
-Die zusätzlichen Paketnamen sind noch nicht durch einen Build bestätigt.
+Die Paketnamen sind durch diesen Build bestätigt. Ein gebautes Image ist nicht getestet.
 
 ## Installieren
 Noch nicht freigegeben. Reihenfolge, wenn es so weit ist:
