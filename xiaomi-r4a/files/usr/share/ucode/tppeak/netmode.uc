@@ -2,6 +2,7 @@
 // Nur im Container getestet. Portnamen (wan, br-lan) vor dem ersten Einsatz am Gerät prüfen.
 
 import * as guestnet from 'tppeak.guestnet';
+import * as enforce from 'tppeak.enforce';
 
 const ROUTER_SERVICES = [ 'dnsmasq', 'odhcpd', 'firewall' ];
 
@@ -47,6 +48,7 @@ export function apply(uci, mode) {
 
 	uci.set('network', bridge, 'ports', ports);
 	uci.set('tppeak', 'main', 'mode', mode);
+	enforce.apply(uci);
 	return true;
 };
 

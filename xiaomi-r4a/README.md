@@ -36,7 +36,7 @@ Zähler des WAN-Ports bei Hardware-Offloading stimmen.
 | 3 | `system` | Access Point / Router umschaltbar | Grundgerüst |
 | 4 | `radios` | 2,4 / 5 GHz einzeln, Zeitplan | Grundgerüst (manuell; Zeitplan fehlt) |
 | 5 | `guest` | Gastnetz | Grundgerüst (nur Router-Modus, nur IPv4) |
-| 6 | `devices` | Geräteliste: Name, Kategorie, Regel | Grundgerüst (Regel wird nicht durchgesetzt, kein Verlauf) |
+| 6 | `devices` | Geräteliste: Name, Kategorie, Blacklist/Whitelist, Verlauf | gebaut; Backend seit dem Ausbau noch nicht getestet |
 | 7 | `leases` | Feste IP-Zuweisungen (leer) | geplant |
 | 8 | `wireguard` | Fernzugriff | geplant |
 | 9 | `qos` | Priorisierung | geplant |

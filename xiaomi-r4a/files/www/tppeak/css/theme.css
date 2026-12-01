@@ -67,3 +67,9 @@ td input{width:100%;min-width:140px}
 .chart details{margin-top:8px;font-size:.85rem;color:var(--muted)}
 .chart summary{cursor:pointer}
 [hidden]{display:none!important}
+/* Geräte: Verlauf */
+.nowrap{flex-wrap:nowrap}
+.history-row td{background:var(--bg2)}
+.presence{position:relative;height:22px;margin-top:10px;border:1px solid var(--edge);border-radius:6px;overflow:hidden;max-width:640px}
+.presence span{position:absolute;top:0;bottom:0;background:var(--orange)}
+.presence-axis{display:flex;justify-content:space-between;max-width:640px;font-size:.72rem;color:var(--muted)}

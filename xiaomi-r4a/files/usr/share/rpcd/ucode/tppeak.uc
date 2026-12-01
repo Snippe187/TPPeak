@@ -71,7 +71,7 @@ const methods = {
 				return { error: 'backend' };
 
 			uci.set('tppeak', 'main', 'configured', '1');
-			for (let config in [ 'system', 'wireless', 'network', 'dhcp', 'tppeak' ])
+			for (let config in [ 'system', 'wireless', 'network', 'dhcp', 'firewall', 'tppeak' ])
 				uci.commit(config);
 			netmode.set_services(a.mode);
 			reboot_later();
@@ -87,7 +87,7 @@ const methods = {
 				return { error: 'invalid' };
 			if (!netmode.apply(uci, req.args.mode))
 				return { error: 'backend' };
-			for (let config in [ 'network', 'dhcp', 'wireless', 'tppeak' ])
+			for (let config in [ 'network', 'dhcp', 'wireless', 'firewall', 'tppeak' ])
 				uci.commit(config);
 			netmode.set_services(req.args.mode);
 			reboot_later();

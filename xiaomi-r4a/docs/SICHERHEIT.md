@@ -54,3 +54,13 @@ Grenzen:
 - Pakete späterer Module mit eigenen Konfigurationen müssen in `backupfile.uc` ergänzt werden; ältere
   Sicherungen brauchen dann eine neue `schema`-Version.
 - Höchstens 48 000 Bytes (Anfragegrenze von uhttpd). Am echten Gerät prüfen, ob die Konfiguration passt.
+
+## Blacklist, Whitelist, Verlauf
+- Blacklist: WLAN-MAC-Filter auf allen Netzen; im Router-Modus zusätzlich Firewall-Regel Richtung WAN.
+- „Nur Whitelist ins WLAN“ gilt nur für das Haupt-WLAN. Es lässt sich nicht mit leerer Whitelist
+  einschalten, und der letzte Eintrag lässt sich währenddessen nicht entfernen.
+- **MAC-Filter sind kein starker Schutz:** MAC-Adressen lassen sich ändern und mitlesen.
+- Kabelgeräte lassen sich im AP-Modus nicht sperren. Bestehende Verbindungen können weiterlaufen.
+- Die Sperre trennt nicht den Zugriff auf den Router selbst (Oberfläche, DNS) über Kabel.
+- Der Anwesenheitsverlauf ist personenbezogen: nur im RAM, nur mit Anmeldung abrufbar.
+- Am Gerät zu prüfen: wirkt der MAC-Filter, Format von `hostapd.*` `get_clients`, cron-Eintrag.

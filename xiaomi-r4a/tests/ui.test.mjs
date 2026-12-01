@@ -10,6 +10,7 @@ import core from '../files/www/tppeak/js/i18n/core.js';
 import wizard from '../files/www/tppeak/js/setup/wizard.js';
 import { checkSetup } from '../files/www/tppeak/js/core/validate.js';
 import { cpuPercent, memoryPercent, bitRate, niceMax, formatRate, formatDuration } from '../files/www/tppeak/js/core/metrics.js';
+import { timeline } from '../files/www/tppeak/js/core/presence.js';
 import { inspectBackup } from '../files/www/tppeak/js/core/backupfile.js';
 
 const www = fileURLToPath(new URL('../files/www/tppeak', import.meta.url));
@@ -86,4 +87,15 @@ test('Rechenfunktionen der Startseite', () => {
   assert.equal(formatRate(2500000, 'de'), '2,5 Mbit/s');
   assert.equal(formatRate(0, 'de'), '0 bit/s');
   assert.equal(formatDuration(90061), '1 d 1 h 1 min');
+});
+
+test('Anwesenheitsbalken', () => {
+  const now = 200000;
+  const bars = timeline([[1, 2], [now - 90000, now - 43200], [now - 8640, now], [now, now]], now);
+  assert.equal(bars.length, 3);
+  assert.equal(bars[0].left, 0);
+  assert.equal(bars[0].width, 50);
+  assert.deepEqual([bars[1].left, bars[1].width], [90, 10]);
+  for (const b of bars) assert.ok(b.left >= 0 && b.left + b.width <= 100.0001 && b.width > 0);
+  assert.deepEqual(timeline(undefined, now), []);
 });

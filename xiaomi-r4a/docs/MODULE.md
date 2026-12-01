@@ -20,7 +20,7 @@ Regeln: DOM nur über `h()`, jeder Text in DE und EN, keine externen Ressourcen.
 |---|---|---|
 | 1 | `radios`, `guest` | Grundfunktion gebaut; offen: Zeitplan, Gastnetz im AP-Modus (VLAN-Konzept) |
 | 2 | `backup`, dann `update` | manuelle Sicherung gebaut; offen: wöchentlich, SMB, Verschlüsselung |
-| 3 | `devices` ausbauen, `security`, `netmap` | gemeinsame Datenquelle: WLAN-Clients über hostapd, Verlauf im RAM |
+| 3 | `security`, `netmap` | `devices` ausgebaut (WLAN-Clients, Verlauf im RAM): dieselbe Datenquelle nutzen |
 | 4 | `schedules`, `parental` | Whitelist/Blacklist hier mit durchsetzen |
 | 5 | `leases`, `adblock`, `wireguard`, `qos` | vor allem Router-Modus |
 | 6 | `peers`, `mesh`, `speedtest` | `peers` und `mesh` brauchen ein zweites TPPeak-Gerät zum Testen |

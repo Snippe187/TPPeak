@@ -6,6 +6,7 @@ import { cursor } from 'uci';
 import { connect } from 'ubus';
 import * as v from 'tppeak.validate';
 import * as guestnet from 'tppeak.guestnet';
+import * as enforce from 'tppeak.enforce';
 
 const bus = connect();
 
@@ -52,6 +53,8 @@ const methods = {
 				let fresh = cursor();
 				if (!guestnet.enable(fresh, a.ssid, key))
 					return { error: 'backend' };
+				// Sperrliste auch auf die neuen Gast-Schnittstellen anwenden
+				enforce.apply(fresh);
 				for (let config in [ 'firewall', 'network', 'dhcp', 'wireless' ])
 					fresh.commit(config);
 				apply_later();

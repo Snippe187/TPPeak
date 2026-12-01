@@ -186,6 +186,39 @@ expect "Gast-WLAN dabei abgeschaltet (Band 1)" "$(uci -q get wireless.guest_radi
 expect "Gast-WLAN dabei abgeschaltet (Band 2)" "$(uci -q get wireless.guest_radio1.disabled)" '1'
 expect "im AP-Modus nicht einschaltbar" "$(rpc tppeak.guest set "$(guest true Gast '')")" 'router_only'
 
+echo "== Blacklist, Whitelist, Verlauf"
+M1='00:00:5e:00:53:01'; M2='00:00:5e:00:53:02'
+device() { printf '{"mac":"%s","alias":"","category":"none","policy":"%s"}\n' "$1" "$2"; }
+allowlist() { printf '{"enabled":%s}\n' "$1"; }
+expect "auf Router für Firewall-Regeln" "$(rpc tppeak set_mode '{"mode":"router"}')" '"ok":true'
+expect "Gerät sperren" "$(rpc tppeak.devices set "$(device $M2 block)")" '"ok":true'
+expect "WLAN-Sperrliste (Haupt-WLAN)" "$(uci -q get wireless.default_radio0.macfilter)" 'deny'
+expect "WLAN-Sperrliste (Gast-WLAN)" "$(uci -q get wireless.guest_radio1.maclist)" "$M2"
+expect "Firewall-Sperre im Router-Modus" "$(uci -q get firewall.tppeak_block_00005e005302.src_mac)" "$M2"
+expect "Sperre lehnt ab" "$(uci -q get firewall.tppeak_block_00005e005302.target)" 'REJECT'
+expect "Whitelist-Zwang ohne Einträge abgelehnt" "$(rpc tppeak.devices set_allowlist "$(allowlist true)")" 'allow_empty'
+expect "Gerät auf die Whitelist" "$(rpc tppeak.devices set "$(device $M1 allow)")" '"ok":true'
+expect "Whitelist-Zwang einschalten" "$(rpc tppeak.devices set_allowlist "$(allowlist true)")" '"ok":true'
+expect "Haupt-WLAN nur Whitelist" "$(uci -q get wireless.default_radio0.macfilter)" 'allow'
+expect "erlaubt ist das Whitelist-Gerät" "$(uci -q get wireless.default_radio0.maclist)" "$M1"
+expect "Gast-WLAN weiter mit Sperrliste" "$(uci -q get wireless.guest_radio0.macfilter)" 'deny'
+expect "letzten Whitelist-Eintrag entfernen abgelehnt" "$(rpc tppeak.devices set "$(device $M1 none)")" 'last_allowed'
+expect "Eintrag blieb erhalten" "$(uci -q get tppeak.dev_00005e005301.policy)" 'allow'
+expect "Whitelist-Zwang ausschalten" "$(rpc tppeak.devices set_allowlist "$(allowlist false)")" '"ok":true'
+expect "zurück zur Sperrliste" "$(uci -q get wireless.default_radio0.macfilter)" 'deny'
+expect "AP-Modus entfernt Firewall-Sperre" "$(rpc tppeak set_mode '{"mode":"ap"}'; uci -q get firewall.tppeak_block_00005e005302 || echo entfernt)" 'entfernt'
+expect "AP-Modus behält WLAN-Sperre" "$(uci -q get wireless.default_radio0.maclist)" "$M2"
+expect "Sperre aufheben" "$(rpc tppeak.devices set "$(device $M2 none)")" '"ok":true'
+expect "kein WLAN-Filter mehr" "$(uci -q get wireless.default_radio0.macfilter || echo keiner)" 'keiner'
+expect "Anwesenheit erfassen" "$(rpc tppeak.devices sample '{}')" '"ok":true'
+printf '{"%s":{"first":1,"periods":[[1,2]]}}' "$M1" > /tmp/tppeak/history.json
+rpc tppeak.devices history "{\"mac\":\"$M1\"}" > /tmp/history.json
+expect "Verlauf abrufbar" "$(cat /tmp/history.json)" '"periods":[[1,2]]'
+expect "Verlauf: ungültige MAC abgelehnt" "$(rpc tppeak.devices history '{"mac":"x"}')" 'invalid'
+# Erfassung mit dem Beispiel-Lease reicht nicht für "online": ARP ist im Container nicht gesteuert
+ucode -e 'import * as history from "tppeak.history"; let d = [ { mac: "00:00:5e:00:53:09", online: true } ]; history.record(d, 1000); history.record(d, 1300); history.record(d, 5000); printf("%J", history.load()["00:00:5e:00:53:09"].periods);' > /tmp/periods
+expect "nahe Erfassungen werden ein Zeitraum, späte ein neuer" "$(cat /tmp/periods | tr -d ' \n')" '[[1000,1300],[5000,5000]]'
+
 echo "== Startseite"
 keep=$SID; SID=$NONE
 expect "Status ohne Anmeldung gesperrt" "$(rpc tppeak.status get '{}')" '-32002'

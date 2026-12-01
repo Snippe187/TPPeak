@@ -10,10 +10,11 @@ const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '
 const info = { product: 'TPPeak', device: 'xiaomi-r4a', version: '0.1.0-mock', configured: process.argv.includes('--configured'), mode: 'ap' };
 // Erfundene Beispieldaten (MAC-Bereich für Dokumentation, RFC 7042)
 const devices = [
-  { mac: '00:00:5e:00:53:01', ip: '192.168.1.10', hostname: 'beispiel-laptop', online: true, alias: '', category: 'computer', policy: 'none' },
+  { mac: '00:00:5e:00:53:01', ip: '192.168.1.10', hostname: 'beispiel-laptop', online: true, link: '5g', alias: '', category: 'computer', policy: 'none' },
   { mac: '00:00:5e:00:53:02', ip: '192.168.1.11', hostname: '<img src=x onerror=alert(1)>', online: true, alias: '', category: 'none', policy: 'none' },
   { mac: '00:00:5e:00:53:03', ip: '', hostname: '', online: false, alias: 'Beispiel-TV', category: 'tv', policy: 'allow' },
 ];
+let allowOnly = false;
 const radios = [{ id: 'radio0', band: '2g', enabled: true }, { id: 'radio1', band: '5g', enabled: true }];
 const guest = { enabled: false, ssid: '', has_key: false };
 const started = Date.now();
@@ -24,9 +25,21 @@ function rpc([session, object, method, args]) {
   if (object === 'session' && method === 'login') return [0, { ubus_rpc_session: SESSION }];
   if (object === 'tppeak' && method === 'info') return [0, info];
   if (session !== SESSION) return [6];
-  if (object === 'tppeak.devices' && method === 'list') return [0, { devices }];
+  if (object === 'tppeak.devices' && method === 'list') return [0, { devices, allowlist_only: allowOnly, mode: info.mode }];
+  if (object === 'tppeak.devices' && method === 'history') {
+    // Erfundene Zeiträume
+    const now = Math.floor(Date.now() / 1000);
+    const online = devices.find((x) => x.mac === args.mac)?.online;
+    return [0, { now, first: now - 300000, periods: [[now - 70000, now - 52000], [now - 30000, now - 21000], [now - 9000, online ? now : now - 7000]] }];
+  }
+  if (object === 'tppeak.devices' && method === 'set_allowlist') {
+    if (args.enabled && !devices.some((d) => d.policy === 'allow')) return [0, { error: 'allow_empty' }];
+    allowOnly = args.enabled;
+    return [0, { ok: true }];
+  }
   if (object === 'tppeak.devices' && method === 'set') {
     const d = devices.find((x) => x.mac === args.mac);
+    if (allowOnly && !devices.some((x) => (x === d ? args.policy : x.policy) === 'allow')) return [0, { error: 'last_allowed' }];
     if (d) Object.assign(d, { alias: args.alias, category: args.category, policy: args.policy });
     return [0, d ? { ok: true } : { error: 'invalid' }];
   }
