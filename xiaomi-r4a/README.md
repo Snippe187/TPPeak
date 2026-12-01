@@ -15,7 +15,7 @@ per Shell bestätigen.
 ## Status (2026-12-01)
 Grundgerüst. Die Oberfläche läuft mit dem Entwicklungsserver (simuliertes Backend).
 In GitHub Actions: Backend in einem OpenWrt-25.12.6-Container (x86_64, Beispielkonfiguration)
-66 von 66 Prüfungen bestanden (inklusive WLAN-Bänder und Gastnetz, nur Konfiguration, kein
+89 von 89 Prüfungen bestanden (inklusive WLAN-Bänder, Gastnetz und Sicherung; kein echtes WLAN, kein
 Datenverkehr); das v1-Image lässt sich bauen
 (7 275 086 Bytes).
 **Nicht getestet:** Oberfläche zusammen mit dem echten Backend im Browser, uci-defaults, WLAN,
