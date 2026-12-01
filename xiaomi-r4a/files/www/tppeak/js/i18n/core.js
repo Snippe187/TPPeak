@@ -1,0 +1,26 @@
+export default {
+  de: {
+    loading: 'Lädt …', logout: 'Abmelden', login: 'Anmelden', password: 'Admin-Passwort',
+    language: 'Sprache', planned: 'geplant', basic: 'Grundgerüst',
+    group_network: 'Netzwerk', group_protect: 'Schutz', group_tools: 'Werkzeuge', group_tppeak: 'TPPeak',
+    err_auth: 'Anmeldung fehlgeschlagen oder Sitzung abgelaufen.',
+    err_network: 'Gerät nicht erreichbar.',
+    err_backend: 'Das Gerät hat einen Fehler gemeldet.',
+    err_invalid: 'Eingabe abgelehnt.',
+    err_configured: 'Das Gerät ist bereits eingerichtet.',
+    planned_intro: 'Dieses Modul ist angelegt, aber noch ohne Funktion.',
+    planned_features: 'Geplant', planned_packages: 'Voraussichtliche Pakete (noch zu prüfen)',
+  },
+  en: {
+    loading: 'Loading …', logout: 'Sign out', login: 'Sign in', password: 'Admin password',
+    language: 'Language', planned: 'planned', basic: 'basic',
+    group_network: 'Network', group_protect: 'Protection', group_tools: 'Tools', group_tppeak: 'TPPeak',
+    err_auth: 'Sign-in failed or session expired.',
+    err_network: 'Device not reachable.',
+    err_backend: 'The device reported an error.',
+    err_invalid: 'Input rejected.',
+    err_configured: 'The device is already set up.',
+    planned_intro: 'This module exists but has no functionality yet.',
+    planned_features: 'Planned', planned_packages: 'Likely packages (to be verified)',
+  },
+};
