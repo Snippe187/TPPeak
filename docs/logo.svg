@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-180 0 360 220" width="360" height="220">
+<rect x="-180" width="360" height="220" rx="22" fill="#121829"/>
+<defs>
+<linearGradient id="s" gradientUnits="userSpaceOnUse" x1="0" y1="20" x2="0" y2="130"><stop stop-color="#FFD35C"/><stop offset="1" stop-color="#FF5E62"/></linearGradient>
+<mask id="m" maskUnits="userSpaceOnUse" x="-150" y="0" width="300" height="160"><rect x="-150" width="300" height="160" fill="#fff"/><path d="M-90 58h180v3H-90zM-90 72h180v5H-90zM-90 87h180v7H-90zM-90 103h180v9H-90zM-112 112L-40 56-8 88 28 62 112 112z"/></mask>
+</defs>
+<path d="M-85 105a85 85 0 0 1 170 0z" fill="url(#s)" mask="url(#m)"/>
+<path d="M-140 112H-112L-40 56-8 88 28 62 112 112H140" fill="none" stroke="url(#s)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M-100 128H100" stroke="#FF5E62" stroke-width="5" stroke-linecap="round"/>
+<path d="M-60 142H60" stroke="#FF5E62" stroke-opacity=".5" stroke-width="4" stroke-linecap="round"/>
+<text x="4" y="192" text-anchor="middle" font-family="'Segoe UI',system-ui,sans-serif" font-weight="700" font-size="36" letter-spacing="8" fill="#FFC38A">TPPEAK</text>
+</svg>
