@@ -18,6 +18,7 @@ import { validIpv4, validMac } from '../files/www/tppeak/js/core/validate.js';
 import { groupOf, groupDevices, layout } from '../files/www/tppeak/js/core/netmap.js';
 import { peerUrl } from '../files/www/tppeak/js/modules/peers/index.js';
 import { safeReleaseUrl } from '../files/www/tppeak/js/modules/update/index.js';
+import { validHostname } from '../files/www/tppeak/js/modules/system/index.js';
 import { buildMatrix } from '../files/www/tppeak/js/core/qr.js';
 import { inspectBackup } from '../files/www/tppeak/js/core/backupfile.js';
 
@@ -211,4 +212,9 @@ test('Updates: Link nur auf das TPPeak-Repo', () => {
   for (const bad of ['http://github.com/Snippe187/TPPeak', 'https://github.com/Anderer/TPPeak', 'https://github.com.evil.example/Snippe187/TPPeak',
     'javascript:alert(1)', 'https://github.com/Snippe187/TPPeak2', 'https://github.com/Snippe187/TPPeak/<x>', '', null, undefined])
     assert.equal(safeReleaseUrl(bad), null, String(bad));
+});
+
+test('System: Hostname-Prüfung', () => {
+  for (const ok of ['tppeak', 'a', 'Buero-2', 'x'.repeat(32)]) assert.ok(validHostname(ok), ok);
+  for (const bad of ['', '-a', 'a-', 'a b', 'a_b', 'a.b', 'x'.repeat(33), 'ä', '-', null, undefined]) assert.ok(!validHostname(bad), String(bad));
 });

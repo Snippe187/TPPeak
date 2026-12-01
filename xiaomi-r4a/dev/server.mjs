@@ -23,6 +23,7 @@ let allowOnly = false;
 const wg = { enabled: false, port: 51820, endpoint: '', mgmt: false, peers: [] };
 const parental = { profiles: [] };
 const speedtest = { results: [], finish: 0 };
+const systemState = { hostname: 'tppeak' };
 const updateState = { auto: false, finish: 0, checked: 0, state: null, latest: null, released: null, url: null, notes: '', error: null };
 const peersState = { announce: true, peers: [], updated: 0, finish: 0 };
 const backupTarget = { settings: { weekly: false, host: '', share: '', dir: '', user: '', vers: '3.0', keep: 8, encrypt: false }, has_smb: false, has_key: false, status: {}, finish: 0 };
@@ -111,6 +112,14 @@ function rpc([session, object, method, args]) {
     updateState.finish = Date.now() + 3000;
     return [0, { ok: true }];
   }
+  if (object === 'tppeak.system' && method === 'get') {
+    return [0, { hostname: systemState.hostname, model: 'Xiaomi Mi Router 4A Gigabit Edition (Vorschau)', release: 'OpenWrt 25.12.6 (Vorschau)', kernel: '6.12.112',
+      version: info.version, mode: info.mode, flash: { total: 9000, free: 5400 } }];
+  }
+  if (object === 'tppeak.system' && method === 'set_hostname') { systemState.hostname = args.hostname; return [0, { ok: true }]; }
+  if (object === 'tppeak.system' && method === 'reboot') return [0, { ok: true }];
+  if (object === 'tppeak.system' && method === 'factory_reset') return [0, args.password === 'beispielpasswort' ? { ok: true } : { error: 'auth' }];
+  if (object === 'tppeak.system' && method === 'log') return [0, { lines: ['Tue Dec  1 22:00:01 2026 daemon.info dnsmasq-dhcp[1]: DHCPACK(br-lan) 192.168.1.50 00:00:5e:00:53:10 beispiel', 'Tue Dec  1 22:00:05 2026 kern.info kernel: [ 100.1] br-lan: port 2(wlan0) entered forwarding state'] }];
   if (object === 'tppeak.schedules' && method === 'get') {
     const time = new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
     return [0, { time, time_synced: true, entries: [

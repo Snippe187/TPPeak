@@ -32,8 +32,8 @@ Zähler des WAN-Ports bei Hardware-Offloading stimmen.
 | Nr. | Modul | Funktion | Stand |
 |---|---|---|---|
 | 1 | `setup` | Einrichtungsassistent (AP, Router, Sicherung einspielen) | Grundgerüst |
-| 2 | `system` | Admin-Passwort getrennt vom WLAN-Passwort | Grundgerüst |
-| 3 | `system` | Access Point / Router umschaltbar | Grundgerüst |
+| 2 | `system` | Admin-Passwort getrennt vom WLAN-Passwort | gebaut |
+| 3 | `system` | Access Point / Router umschaltbar; dazu Geräteinfo, Hostname, Neustart, Werkseinstellung (mit Admin-Passwort), Systemprotokoll | gebaut; Backend im Container getestet (erfolgreiche Werkseinstellung bewusst nicht), echtes Zurücksetzen nur am Router prüfbar |
 | 4 | `radios` | 2,4 / 5 GHz einzeln, Zeitplan | gebaut; im Container getestet |
 | 5 | `guest` | Gastnetz | gebaut, Router- und AP-Modus, nur IPv4; nur im Container getestet |
 | 6 | `devices` | Geräteliste: Name, Kategorie, Blacklist/Whitelist, Verlauf | gebaut; im Container getestet |

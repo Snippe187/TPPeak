@@ -299,6 +299,32 @@ i=0; sleep 1; while [ -e /tmp/tppeak/update.running ] && [ "$i" -lt 60 ]; do sle
 expect "Prüfung läuft danach nicht mehr" "$(rpc tppeak.update get '{}' | tr -d '[:space:]')" '"running":false'
 if rpc tppeak.update get '{}' | tr -d '[:space:]' | grep -q '"checked":0,'; then fail "Prüfung trägt einen Zeitpunkt ein" "checked ist 0"; else pass "Prüfung trägt einen Zeitpunkt ein"; fi
 
+echo "== System"
+keep=$SID; SID=$NONE
+expect "Systeminfo ohne Anmeldung gesperrt" "$(rpc tppeak.system get '{}')" '-32002'
+expect "Protokoll ohne Anmeldung gesperrt" "$(rpc tppeak.system log '{}')" '-32002'
+expect "Hostname ohne Anmeldung gesperrt" "$(rpc tppeak.system set_hostname '{"hostname":"x"}')" '-32002'
+expect "Neustart ohne Anmeldung gesperrt" "$(rpc tppeak.system reboot '{}')" '-32002'
+expect "Werkseinstellung ohne Anmeldung gesperrt" "$(rpc tppeak.system factory_reset '{"password":"x"}')" '-32002'
+SID=$keep
+HOSTBEFORE=$(uci -q get system.@system[0].hostname)
+expect "Systeminfo nennt den Hostnamen" "$(rpc tppeak.system get '{}' | tr -d '[:space:]')" "\"hostname\":\"$HOSTBEFORE\""
+expect "Systeminfo nennt die Version" "$(rpc tppeak.system get '{}' | tr -d '[:space:]')" '"version":"'
+expect "Hostname mit Leerzeichen abgelehnt" "$(rpc tppeak.system set_hostname '{"hostname":"a b"}')" 'invalid'
+expect "Hostname mit führendem Strich abgelehnt" "$(rpc tppeak.system set_hostname '{"hostname":"-a"}')" 'invalid'
+expect "Hostname mit Punkt abgelehnt" "$(rpc tppeak.system set_hostname '{"hostname":"a.b"}')" 'invalid'
+expect "zu langer Hostname abgelehnt" "$(rpc tppeak.system set_hostname '{"hostname":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}')" 'invalid'
+expect "leerer Hostname abgelehnt" "$(rpc tppeak.system set_hostname '{"hostname":""}')" 'invalid'
+expect "abgelehnte Namen ändern nichts" "$(uci -q get system.@system[0].hostname)" "$HOSTBEFORE"
+expect "Hostname ändern" "$(rpc tppeak.system set_hostname '{"hostname":"tppeak-test"}')" '"ok":true'
+expect "Hostname gespeichert" "$(uci -q get system.@system[0].hostname)" 'tppeak-test'
+expect "neuer Hostname wird gemeldet" "$(rpc tppeak.system get '{}' | tr -d '[:space:]')" '"hostname":"tppeak-test"'
+expect "Hostname zurücksetzen" "$(rpc tppeak.system set_hostname "{\"hostname\":\"$HOSTBEFORE\"}")" '"ok":true'
+expect "Protokoll als Liste" "$(rpc tppeak.system log '{}' | tr -d '[:space:]')" '"lines":['
+expect "Werkseinstellung ohne Passwort abgelehnt" "$(rpc tppeak.system factory_reset '{"password":""}')" 'invalid'
+expect "Werkseinstellung mit falschem Passwort abgelehnt" "$(rpc tppeak.system factory_reset '{"password":"falsches-passwort-123"}')" '"error":"auth"'
+expect "nach der abgelehnten Werkseinstellung ist alles noch da" "$(uci -q get tppeak.main.configured)" '1'
+
 echo "== Gastnetz"
 guest() { printf '{"enabled":%s,"ssid":"%s","key":"%s"}\n' "$1" "$2" "$3"; }
 GKEY='container-test-gast'

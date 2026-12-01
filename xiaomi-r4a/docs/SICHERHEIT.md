@@ -117,3 +117,11 @@ NAT NUR für dieses Subnetz Richtung LAN, Gäste dürfen nicht in private Netze.
 - **Es wird nichts installiert.** Eine Installation bräuchte eine Signaturprüfung mit einem Schlüssel außerhalb des Repos
   und veröffentlichte, geprüfte Images; beides gibt es noch nicht. Ein übernommenes Repo könnte mit dieser Datei höchstens einen
   falschen Hinweis auslösen, der auf das Repo selbst zeigt.
+
+## System
+- **Werkseinstellung** (`tppeak.system factory_reset`) verlangt zusätzlich zur Anmeldung das **Admin-Passwort** (Prüfung über die
+  rpcd-Anmeldung, nicht über einen eigenen Vergleich) und eine Bestätigung in der Oberfläche. Danach: `firstboot -y`, Neustart,
+  Einrichtungsassistent. Im Backend-Test wird nur der abgelehnte Weg geprüft (leeres und falsches Passwort), nie der erfolgreiche.
+- **Hostname:** streng geprüft (Buchstaben, Ziffern, Bindestrich, 1–32 Zeichen); kein Punkt, kein Leerzeichen.
+- **Systemprotokoll:** die letzten 100 Zeilen, höchstens 20 000 Zeichen, nur mit Anmeldung. Es kann Adressen und Gerätenamen
+  aus dem Netz enthalten; die Oberfläche zeigt es als reinen Text.

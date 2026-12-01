@@ -219,3 +219,9 @@ now|scheduled`), „scheduled“ nur bei eingeschaltetem Schalter `tppeak.update
 Hotplug nach dem Start, wenn noch kein Ergebnis im RAM liegt. Ergebnis in `/tmp/tppeak/update.json`. Die Oberfläche fragt in
 `app.js` nur dieses Ergebnis ab (alle 60 s mit dem Sicherheitshinweis) und zeigt bei einer neueren Version ein Symbol in der
 Kopfzeile. Beim Veröffentlichen einer neuen Version: `VERSION` und `update.json` gemeinsam anheben. Installation: nicht gebaut.
+
+## System
+`tppeak.system`: `get` (Hostname, Modell/Kernel/Release aus `ubus call system board`, Version, Betriebsart, freier Flash aus
+`df -k /overlay`), `set_hostname`, `reboot`, `factory_reset` (Passwort, asynchrone rpcd-Anmeldung, dann `firstboot -y` und
+Neustart), `log` (`logread -l 100`). Admin-Passwort und Betriebsart bleiben in `tppeak` (`set_admin_password`, `set_mode`).
+Die Zeitzone steht weiterhin bei den WLAN-Bändern (`tppeak.radios set_timezone`).
