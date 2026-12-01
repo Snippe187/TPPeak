@@ -11,8 +11,13 @@ const info = { product: 'TPPeak', device: 'xiaomi-r4a', version: '0.1.0-mock', c
 // Erfundene Beispieldaten (MAC-Bereich für Dokumentation, RFC 7042)
 const devices = [
   { mac: '00:00:5e:00:53:01', ip: '192.168.1.10', hostname: 'beispiel-laptop', online: true, link: '5g', alias: '', category: 'computer', policy: 'none' },
-  { mac: '00:00:5e:00:53:02', ip: '192.168.1.11', hostname: 'beispiel-handy', online: true, alias: '', category: 'none', policy: 'none' },
+  { mac: '00:00:5e:00:53:02', ip: '192.168.1.11', hostname: 'beispiel-handy', online: true, link: '2g', alias: '', category: 'none', policy: 'none' },
   { mac: '00:00:5e:00:53:03', ip: '', hostname: '', online: false, alias: 'Beispiel-TV', category: 'tv', policy: 'allow' },
+  { mac: '00:00:5e:00:53:04', ip: '192.168.1.12', hostname: 'beispiel-nas', online: true, category: 'computer', policy: 'none', alias: '' },
+  { mac: '00:00:5e:00:53:05', ip: '192.168.1.13', hostname: 'beispiel-drucker', online: true, category: 'iot', policy: 'none', alias: '' },
+  { mac: '00:00:5e:00:53:06', ip: '192.168.1.14', hostname: 'beispiel-tablet', online: true, link: '2g', category: 'phone', policy: 'none', alias: '' },
+  { mac: '00:00:5e:00:53:07', ip: '192.168.1.15', hostname: 'beispiel-konsole', online: true, link: '5g', category: 'console', policy: 'block', alias: '' },
+  { mac: '00:00:5e:00:53:08', ip: '192.168.3.101', hostname: 'gast-handy', online: true, link: '2g', guest: true, category: 'phone', policy: 'none', alias: '' },
 ];
 let allowOnly = false;
 const leases = [];

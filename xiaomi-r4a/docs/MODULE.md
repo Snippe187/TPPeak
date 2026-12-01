@@ -20,7 +20,7 @@ Regeln: DOM nur über `h()`, jeder Text in DE und EN, keine externen Ressourcen.
 |---|---|---|
 | 1 | `radios`, `guest` | gebaut. Zeitfenster-Baustein `timewindow.uc` für `parental` wiederverwenden |
 | 2 | `backup`, dann `update` | manuelle Sicherung gebaut; offen: wöchentlich, SMB, Verschlüsselung |
-| 3 | `security`, `netmap` | `devices` ausgebaut (WLAN-Clients, Verlauf im RAM): dieselbe Datenquelle nutzen |
+| 3 | `security` | `devices` und `netmap` gebaut (WLAN-Clients, Verlauf im RAM): dieselbe Datenquelle nutzen |
 | 4 | `schedules`, `parental` | Whitelist/Blacklist hier mit durchsetzen |
 | 5 | `adblock`, `wireguard`, `qos` | vor allem Router-Modus (`leases` ist gebaut) |
 | 6 | `peers`, `mesh`, `speedtest` | `peers` und `mesh` brauchen ein zweites TPPeak-Gerät zum Testen |

@@ -109,3 +109,39 @@ label.day{flex-direction:row;align-items:center;gap:5px;border:1px solid var(--e
 label.day input{min-height:0;accent-color:var(--orange)}
 .device-head.static{cursor:default;grid-template-columns:12px minmax(0,1fr) auto}
 .device-head.static .device-tags button{min-height:34px}
+/* Netzwerkkarte */
+.netmap{overflow-x:auto;margin:12px 0}
+.netmap svg{display:block;margin:0 auto;max-width:none}
+.nm-link{stroke:rgba(255,138,92,.45);stroke-width:2;fill:none}
+.nm-uplink{stroke:var(--orange);stroke-width:3}
+.nm-uplink.flow{stroke-dasharray:6 8;animation:nm-flow 1.2s linear infinite}
+@keyframes nm-flow{to{stroke-dashoffset:-14}}
+@media(prefers-reduced-motion:reduce){.nm-uplink.flow{animation:none}}
+.nm-node rect{fill:#121829;stroke:var(--edge);stroke-width:1.5}
+.nm-node text{fill:var(--text);font-size:13px;font-family:inherit}
+.nm-center rect{stroke:var(--yellow);stroke-width:2.5}
+.nm-center text{font-weight:700;font-size:15px}
+.nm-uplink-node rect,.nm-group rect{stroke:var(--orange)}
+.nm-group text{fill:var(--sand);font-weight:600}
+.nm-device{cursor:pointer}
+.nm-device:hover rect,.nm-device:focus-visible rect,.nm-device.selected rect{stroke:var(--yellow);stroke-width:2.5}
+.nm-device:focus-visible{outline:0}
+.nm-name{font-weight:600}
+.nm-sub{fill:var(--muted)!important;font-size:11px!important}
+.nm-dot{fill:#4ADE80;stroke:#4ADE80}
+.nm-device.offline{opacity:.55}
+.nm-device.offline .nm-dot{fill:none;stroke:var(--muted)}
+.nm-device.block rect{stroke:var(--red)}
+.nm-device.allow rect{stroke:var(--yellow)}
+.nm-device.guest rect{stroke-dasharray:5 4}
+.nm-rate{fill:var(--muted);font-size:12px}
+.nm-more{fill:var(--muted);font-size:12px}
+.nm-legend{display:flex;gap:16px;flex-wrap:wrap;font-size:.85rem}
+.nm-key::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:2px solid var(--muted)}
+.nm-key.online::before{background:#4ADE80;border-color:#4ADE80}
+.nm-key.allow::before{border-color:var(--yellow)}
+.nm-key.block::before{border-color:var(--red)}
+.netmap-details h2{margin:0 0 6px;font-size:1.05rem}
+.netmap-details p{margin:2px 0}
+.netmap-list{color:var(--muted);margin-bottom:12px}
+.netmap-list summary{cursor:pointer}

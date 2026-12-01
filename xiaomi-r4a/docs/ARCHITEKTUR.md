@@ -73,3 +73,11 @@ bleiben unberührt und unsichtbar). Nur im Router-Modus. Geprüft werden Adressf
 LAN-Netz, Netz-, Rundruf- und Geräteadresse sowie Doppelvergabe. Die Liste ist ab Werk leer. Die Adresse
 wird bei der nächsten Erneuerung der Verbindung des Geräts wirksam. Ob das Gerät sie bekommt, solange es
 verbunden ist, hängt vom Gerät ab.
+
+## Netzwerkkarte
+Reines SVG, kein Diagrammpaket. Die Anordnung (`js/core/netmap.js`) ist von der Darstellung getrennt und
+getestet: oben Internet bzw. Router, in der Mitte TPPeak, darunter Gruppen Kabel / 2,4 GHz / 5 GHz / Gäste.
+Daten: `tppeak.devices list` (Verbindungsart aus hostapd, „Gast“ an der Adresse `192.168.3.x`) und
+`tppeak.status` für die Datenrate am WAN-Port. Als Alternative zur Grafik gibt es dieselben Daten als Liste.
+Grenzen: Kabelgeräte erscheinen nur, wenn sie mit dem Gerät sprechen; ohne Funkangabe gilt „Kabel“;
+je Gruppe werden höchstens 8 Geräte gezeichnet, der Rest erscheint als „+ n weitere“ (und in der Liste).

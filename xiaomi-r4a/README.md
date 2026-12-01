@@ -42,7 +42,7 @@ Zähler des WAN-Ports bei Hardware-Offloading stimmen.
 | 9 | `qos` | Priorisierung | geplant |
 | 10 | `adblock` | Werbe-/Tracker-Blocker | geplant |
 | 11 | `parental` | Kindersicherung | geplant |
-| 12 | `netmap` | Netzwerkkarte | geplant |
+| 12 | `netmap` | Netzwerkkarte | gebaut (SVG, aktualisiert alle 5 s); Backend-Teil nur im Container getestet |
 | 13 | `schedules` | Zeitpläne | geplant |
 | 14 | `security` | Sicherheits-Hinweise | geplant |
 | 15 | `speedtest` | Speedtest mit Verlauf | geplant |

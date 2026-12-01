@@ -9,6 +9,7 @@ import { connect } from 'ubus';
 import * as v from 'tppeak.validate';
 import * as enforce from 'tppeak.enforce';
 import * as history from 'tppeak.history';
+import * as guestnet from 'tppeak.guestnet';
 
 const bus = connect();
 
@@ -17,7 +18,7 @@ function lines(path) {
 }
 
 function entry(found, mac) {
-	return found[mac] ??= { mac, ip: '', hostname: '', online: false, link: '', alias: '', category: 'none', policy: 'none' };
+	return found[mac] ??= { mac, ip: '', hostname: '', online: false, link: '', guest: false, alias: '', category: 'none', policy: 'none' };
 }
 
 // hostapd ist ein eigener Prozess, ein direkter Aufruf blockiert rpcd daher nicht an sich selbst.
@@ -96,6 +97,7 @@ const methods = {
 				let past = seen[d.mac];
 				d.first_seen = past?.first ?? 0;
 				d.last_seen = past ? past.periods[length(past.periods) - 1][1] : 0;
+				d.guest = index(d.ip, guestnet.SUBNET_PREFIX) == 0;
 			}
 			return { devices, allowlist_only: allowlist_active(uci), mode: uci.get('tppeak', 'main', 'mode') ?? 'router' };
 		}

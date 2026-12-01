@@ -13,6 +13,7 @@ import { cpuPercent, memoryPercent, bitRate, niceMax, formatRate, formatDuration
 import { timeline } from '../files/www/tppeak/js/core/presence.js';
 import { encodeWindow, decodeWindow } from '../files/www/tppeak/js/core/schedule.js';
 import { validIpv4, validMac } from '../files/www/tppeak/js/core/validate.js';
+import { groupOf, groupDevices, layout } from '../files/www/tppeak/js/core/netmap.js';
 import { inspectBackup } from '../files/www/tppeak/js/core/backupfile.js';
 
 const www = fileURLToPath(new URL('../files/www/tppeak', import.meta.url));
@@ -115,4 +116,34 @@ test('IP- und MAC-Prüfung', () => {
   for (const bad of ['', '1.2.3', '1.2.3.4.5', '256.1.1.1', '01.2.3.4', '1.2.3.04', ' 1.2.3.4', '1.2.3.4 ', 'a.b.c.d']) assert.ok(!validIpv4(bad), bad);
   assert.ok(validMac('00:00:5e:00:53:01'));
   assert.ok(!validMac('00:00:5E:00:53:01') && !validMac('00:00:5e:00:53'));
+});
+
+test('Netzwerkkarte: Gruppen und Layout', () => {
+  const dev = (mac, extra = {}) => ({ mac, online: true, alias: mac, ...extra });
+  assert.equal(groupOf(dev('a')), 'lan');
+  assert.equal(groupOf(dev('a', { link: '5g' })), '5g');
+  assert.equal(groupOf(dev('a', { link: '5g', guest: true })), 'guest');
+  assert.equal(groupOf(dev('a', { link: 'seltsam' })), 'lan');
+  const devices = [dev('b', { link: '2g' }), dev('a'), dev('c', { online: false }), dev('d', { guest: true })];
+  const label = (d) => d.alias;
+  assert.deepEqual(groupDevices(devices, label).map((g) => g.key), ['lan', '2g', 'guest']);
+  assert.equal(groupDevices(devices, label, true).find((g) => g.key === 'lan').devices.length, 2);
+  assert.equal(groupDevices(devices, label, true).find((g) => g.key === 'lan').devices[0].online, true);
+
+  const many = Array.from({ length: 20 }, (_, i) => dev(String(i).padStart(2, '0'), { link: i % 2 ? '5g' : '2g' }));
+  for (const width of [320, 600, 900, 1400]) {
+    const plan = layout(groupDevices(many.concat(devices), label), width);
+    assert.ok(plan.height >= 240);
+    for (const g of plan.groups) {
+      assert.ok(g.devices.length <= 8);
+      for (const p of g.devices) {
+        assert.ok(p.x - p.width / 2 >= -0.001 && p.x + p.width / 2 <= width + 0.001, 'Gerät liegt innerhalb der Breite');
+        assert.ok(p.y + 18 <= plan.height);
+      }
+      const ys = g.devices.map((p) => p.y);
+      assert.deepEqual(ys, [...ys].sort((x, y) => x - y));
+      assert.equal(new Set(ys).size, ys.length);
+    }
+  }
+  assert.deepEqual(layout([], 800).groups, []);
 });

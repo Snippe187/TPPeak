@@ -1,16 +1,10 @@
 // Kleines Verlaufsdiagramm (eine Datenreihe, eine Achse) als Inline-SVG, ohne Bibliothek.
 // Beschriftungen sind HTML, damit sie beim Strecken des SVG nicht verzerren.
 import { h } from './dom.js';
+import { svg } from './svg.js';
 
 const WIDTH = 600;
 const HEIGHT = 140;
-
-function svg(tag, attributes = {}, ...children) {
-  const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
-  for (const [key, value] of Object.entries(attributes)) el.setAttribute(key, value);
-  el.append(...children);
-  return el;
-}
 
 /**
  * length: Anzahl der Plätze auf der x-Achse; format: Wert -> Text; ago: Sekunden -> Text.

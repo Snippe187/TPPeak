@@ -64,7 +64,7 @@ config wifi-device 'radio1'
 EOF
 printf "config system\n\toption hostname 'OpenWrt'\n" > /etc/config/system
 printf "config dnsmasq\nconfig dhcp 'lan'\n\toption interface 'lan'\n" > /etc/config/dhcp
-echo '4102444800 00:00:5e:00:53:01 192.168.1.10 beispiel-laptop *' > /tmp/dhcp.leases
+printf '4102444800 00:00:5e:00:53:01 192.168.1.10 beispiel-laptop *\n4102444800 00:00:5e:00:53:31 192.168.3.101 gast-handy *\n' > /tmp/dhcp.leases
 passwd -d root >/dev/null 2>&1
 
 echo "== Dienste starten"
@@ -124,6 +124,8 @@ if login 'ganz-falsches-passwort'; then fail "falsches Passwort gesperrt" "Anmel
 if login "$ADMIN1"; then pass "Anmeldung mit Admin-Passwort"; else fail "Anmeldung mit Admin-Passwort" "keine Sitzung"; fi
 
 expect "Geräteliste" "$(rpc tppeak.devices list '{}')" 'beispiel-laptop'
+expect "Gastgerät wird erkannt" "$(rpc tppeak.devices list '{}' | jsonfilter -e '@.result[1].devices[@.mac="00:00:5e:00:53:31"].guest')" 'true'
+expect "normales Gerät ist kein Gast" "$(rpc tppeak.devices list '{}' | jsonfilter -e '@.result[1].devices[@.mac="00:00:5e:00:53:01"].guest')" 'false'
 expect "Gerät speichern" "$(rpc tppeak.devices set '{"mac":"00:00:5e:00:53:01","alias":"Beispiel","category":"computer","policy":"allow"}')" '"ok":true'
 expect "Name bleibt erhalten" "$(rpc tppeak.devices list '{}')" '"alias":"Beispiel"'
 expect "Name mit Umlaut" "$(rpc tppeak.devices set '{"mac":"00:00:5e:00:53:01","alias":"Büro","category":"computer","policy":"allow"}')" '"ok":true'
