@@ -19,7 +19,7 @@ Regeln: DOM nur über `h()`, jeder Text in DE und EN, keine externen Ressourcen.
 | Schritt | Module | Hinweis |
 |---|---|---|
 | 1 | `radios`, `guest` | Grundfunktion gebaut; offen: Zeitplan, Gastnetz im AP-Modus (VLAN-Konzept) |
-| 2 | `backup` (manuell), dann `update` | Rettungsnetz vor allem Weiteren |
+| 2 | `backup`, dann `update` | manuelle Sicherung gebaut; offen: wöchentlich, SMB, Verschlüsselung |
 | 3 | `devices` ausbauen, `security`, `netmap` | gemeinsame Datenquelle: WLAN-Clients über hostapd, Verlauf im RAM |
 | 4 | `schedules`, `parental` | Whitelist/Blacklist hier mit durchsetzen |
 | 5 | `leases`, `adblock`, `wireguard`, `qos` | vor allem Router-Modus |

@@ -1,31 +1,19 @@
 #!/usr/bin/env ucode
-// ubus-Objekt "tppeak": Info, Einrichtung, Betriebsart, Admin-Passwort. UNGETESTET.
+// ubus-Objekt "tppeak": Info, Einrichtung, Betriebsart, Admin-Passwort.
 'use strict';
 
 import { cursor } from 'uci';
-import { readfile, popen } from 'fs';
+import { readfile } from 'fs';
 import { connect } from 'ubus';
 import * as v from 'tppeak.validate';
 import * as netmode from 'tppeak.netmode';
+import { reboot_later, set_root_password } from 'tppeak.system';
 
 // Auf Modulebene, damit die Verbindung offene Anfragen überlebt.
 const bus = connect();
 
 function configured(uci) {
 	return uci.get('tppeak', 'main', 'configured') == '1';
-}
-
-function reboot_later() {
-	system('(sleep 3; reboot) >/dev/null 2>&1 &');   // feste Zeichenkette, keine Nutzereingaben
-}
-
-// Passwort geht ausschließlich über stdin, nie über Kommandozeile oder Shell.
-function set_root_password(password) {
-	let p = popen('passwd root >/dev/null 2>&1', 'w');
-	if (!p)
-		return false;
-	p.write(`${password}\n${password}\n`);
-	return p.close() == 0;
 }
 
 function setup_wifi(uci, a) {

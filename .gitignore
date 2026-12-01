@@ -13,3 +13,5 @@ node_modules/
 *.pem
 .env
 local/
+# Heruntergeladene Sicherungen enthalten Schlüssel
+tppeak-backup-*.json

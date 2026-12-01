@@ -1,11 +1,14 @@
 // Einrichtungsassistent: 1 Modus -> 2 Grundeinrichtung -> 3 Prüfen und anwenden.
 import { h } from '../core/dom.js';
 import { t } from '../core/i18n.js';
-import { checkSetup } from '../core/validate.js';
+import { checkSetup, validAdminPassword } from '../core/validate.js';
+import { readBackupFile } from '../core/backupfile.js';
 import { errorText } from '../core/errors.js';
 
 // Außerhalb von render(), damit Eingaben einen Sprachwechsel überleben. Nur im Arbeitsspeicher.
 const state = { step: 0, mode: 'ap', hostname: 'tppeak', country: 'DE', ssid: '', wifi_key: '', admin_password: '', admin_repeat: '' };
+// Gewählte Sicherungsdatei; getrennt von state, weil state komplett an setup_apply geht.
+let backup = null;
 
 const strings = {
   de: {
@@ -13,7 +16,12 @@ const strings = {
     mode: 'Betriebsart', mode_ap: 'Access Point',
     mode_ap_desc: 'Hängt per Kabel am vorhandenen Router. Kein eigenes Subnetz, kein DHCP.',
     mode_router: 'Router', mode_router_desc: 'Eigenes Subnetz mit DHCP, NAT und Firewall.',
-    mode_restore: 'Sicherung einspielen', mode_restore_desc: 'Kommt mit dem Modul „Sicherung“.',
+    mode_restore: 'Sicherung einspielen', mode_restore_desc: 'Einstellungen aus einer eigenen TPPeak-Sicherung übernehmen.',
+    backup_file: 'Sicherungsdatei', backup_loaded: 'Geladen: Sicherung vom {date}, Betriebsart {mode}.',
+    backup_note: 'Das Admin-Passwort steckt nicht in der Sicherung und wird hier neu vergeben. Nur eigene Sicherungen verwenden.',
+    stored_hostname: '‹gespeicherter-Gerätename›',
+    err_backup: 'Bitte eine gültige TPPeak-Sicherung wählen.',
+    err_rejected: 'Abgelehnt: Datei ungültig, oder das Admin-Passwort gleicht einem WLAN-Passwort aus der Sicherung.',
     basics: 'Grundeinrichtung', hostname: 'Gerätename', country: 'WLAN-Land (2 Buchstaben)',
     ssid: 'WLAN-Name (2,4 und 5 GHz)', wifi_key: 'WLAN-Passwort (8–63 Zeichen)',
     admin: 'Admin-Passwort (mindestens 10 Zeichen)', admin_repeat: 'Admin-Passwort wiederholen',
@@ -31,7 +39,12 @@ const strings = {
     mode: 'Operating mode', mode_ap: 'Access point',
     mode_ap_desc: 'Wired to your existing router. No own subnet, no DHCP.',
     mode_router: 'Router', mode_router_desc: 'Own subnet with DHCP, NAT and firewall.',
-    mode_restore: 'Restore backup', mode_restore_desc: 'Arrives with the “Backup” module.',
+    mode_restore: 'Restore backup', mode_restore_desc: 'Take over settings from your own TPPeak backup.',
+    backup_file: 'Backup file', backup_loaded: 'Loaded: backup from {date}, mode {mode}.',
+    backup_note: 'The admin password is not part of the backup and is set anew here. Only use your own backups.',
+    stored_hostname: '‹stored-device-name›',
+    err_backup: 'Please choose a valid TPPeak backup.',
+    err_rejected: 'Rejected: invalid file, or the admin password equals a Wi-Fi password in the backup.',
     basics: 'Basic settings', hostname: 'Device name', country: 'Wi-Fi country (2 letters)',
     ssid: 'Wi-Fi name (2.4 and 5 GHz)', wifi_key: 'Wi-Fi password (8–63 characters)',
     admin: 'Admin password (at least 10 characters)', admin_repeat: 'Repeat admin password',
@@ -61,8 +74,28 @@ function render(root, ctx) {
 
   let content;
   if (state.step === 0) {
-    content = [h('h2', {}, t('setup.mode')), choice('ap'), choice('router'), choice('restore', true),
+    content = [h('h2', {}, t('setup.mode')), choice('ap'), choice('router'), choice('restore'),
       h('button', { class: 'primary' }, t('setup.next'))];
+  } else if (state.mode === 'restore') {
+    const info = h('p', { class: 'hint' });
+    const describe = () => {
+      info.textContent = backup ? t('setup.backup_loaded', {
+        date: backup.created ? new Date(backup.created * 1000).toLocaleString() : '?',
+        mode: t(`setup.mode_${backup.mode}`),
+      }) : '';
+    };
+    describe();
+    content = [h('h2', {}, t('setup.mode_restore')), h('div', { class: 'tile' },
+      h('label', {}, t('setup.backup_file'), h('input', {
+        type: 'file', accept: '.json,application/json',
+        onchange: async (e) => {
+          backup = await readBackupFile(e.target.files[0]);
+          error.textContent = backup ? '' : t('setup.err_backup');
+          describe();
+        },
+      })), info, h('p', { class: 'hint' }, t('setup.backup_note')),
+      field('admin_password', 'admin', 'password'), field('admin_repeat', 'admin_repeat', 'password')),
+    h('div', { class: 'row' }, back(0), h('button', { class: 'primary' }, t('setup.apply')))];
   } else if (state.step === 1) {
     content = [h('h2', {}, t('setup.basics')), h('div', { class: 'tile' },
       field('hostname', 'hostname', 'text', 32), field('country', 'country', 'text', 2),
@@ -78,33 +111,47 @@ function render(root, ctx) {
     h('div', { class: 'row' }, back(1), h('button', { class: 'primary' }, t('setup.apply')))];
   }
 
+  const submit = async (button, apply, after) => {
+    if (button) button.disabled = true;
+    try {
+      // Frisches OpenWrt: root hat noch kein Passwort.
+      await ctx.api.login('');
+      await apply();
+      const done = h('p', { class: 'tile' }, t('setup.done'), h('br'), after);
+      state.wifi_key = state.admin_password = state.admin_repeat = '';
+      state.step = 0;
+      backup = null;
+      ctx.api.logout();
+      ctx.onDone();
+      root.replaceChildren(done);
+    } catch (err) {
+      error.textContent = state.mode === 'restore' && err.code === 'invalid' ? t('setup.err_rejected') : errorText(err);
+      if (button) button.disabled = false;
+    }
+  };
+
   root.append(h('form', {
     onsubmit: async (e) => {
       e.preventDefault();
       if (state.step === 0) return go(1);
+      if (state.mode === 'restore') {
+        const problem = !backup ? 'setup.err_backup'
+          : !validAdminPassword(state.admin_password) ? 'setup.err_admin'
+            : state.admin_password !== state.admin_repeat ? 'setup.err_repeat' : null;
+        if (problem) { error.textContent = t(problem); return undefined; }
+        const { text, mode } = backup;
+        return submit(e.submitter,
+          () => ctx.api.call('tppeak.backup', 'restore', { content: text, admin_password: state.admin_password }),
+          t(`setup.${mode}_warning`, { hostname: t('setup.stored_hostname') }));
+      }
       state.country = state.country.toUpperCase();
       const problem = checkSetup(state) ?? (state.admin_password !== state.admin_repeat ? 'setup.err_repeat' : null);
       if (problem) { error.textContent = t(problem); return; }
       if (state.step === 1) return go(2);
-      const button = e.submitter;
-      button.disabled = true;
-      try {
-        // Frisches OpenWrt: root hat noch kein Passwort.
-        await ctx.api.login('');
-        const { admin_repeat, step, ...config } = state;
-        await ctx.api.call('tppeak', 'setup_apply', config);
-        const done = h('p', { class: 'tile' }, t('setup.done'), h('br'), warning());
-        state.wifi_key = state.admin_password = state.admin_repeat = '';
-        state.step = 0;
-        ctx.api.logout();
-        ctx.onDone();
-        root.replaceChildren(done);
-      } catch (err) {
-        error.textContent = errorText(err);
-        button.disabled = false;
-      }
+      const { admin_repeat, step, ...config } = state;
+      return submit(e.submitter, () => ctx.api.call('tppeak', 'setup_apply', config), warning());
     },
-  }, h('h1', {}, t('setup.title')), h('p', { class: 'hint' }, t('setup.step', { n: state.step + 1 })), content, error));
+  }, h('h1', {}, t('setup.title')), h('p', { class: 'hint' }, state.mode === 'restore' && state.step === 1 ? '' : t('setup.step', { n: state.step + 1 })), content, error));
 }
 
 export default { strings, render };

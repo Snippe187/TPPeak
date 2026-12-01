@@ -186,6 +186,57 @@ expect "Gast-WLAN dabei abgeschaltet (Band 1)" "$(uci -q get wireless.guest_radi
 expect "Gast-WLAN dabei abgeschaltet (Band 2)" "$(uci -q get wireless.guest_radio1.disabled)" '1'
 expect "im AP-Modus nicht einschaltbar" "$(rpc tppeak.guest set "$(guest true Gast '')")" 'router_only'
 
+echo "== Sicherung"
+CONFIGS='system network wireless dhcp firewall tppeak'
+fingerprint() { for c in $CONFIGS; do md5sum "/etc/config/$c"; done; }
+restore_args() { # datei admin-passwort
+	ucode -e 'import { readfile } from "fs"; printf("%J", { content: readfile(ARGV[0]), admin_password: ARGV[1] });' -- "$1" "$2"
+}
+restore() { rpc tppeak.backup restore "$(restore_args "$1" "$2")"; }
+
+keep=$SID; SID=$NONE
+expect "Sicherung ohne Anmeldung gesperrt" "$(rpc tppeak.backup create '{}')" '-32002'
+expect "Einspielen ohne Anmeldung gesperrt" "$(rpc tppeak.backup restore '{"content":"x","admin_password":""}')" '-32002'
+SID=$keep
+
+rpc tppeak.backup create '{}' | jsonfilter -e '@.result[1].content' > /tmp/backup.json
+echo "      Größe der Sicherung: $(wc -c < /tmp/backup.json) Bytes (Beispielkonfiguration)"
+expect "Sicherung erstellt" "$(jsonfilter -i /tmp/backup.json -e '@.format')" 'tppeak-backup'
+expect "alle sechs Konfigurationen enthalten" "$(for c in $CONFIGS; do jsonfilter -i /tmp/backup.json -e "@.files.$c" | grep -q config && echo -n x; done)" 'xxxxxx'
+if grep -qF "$ADMIN2" /tmp/backup.json || grep -q 'root:' /tmp/backup.json; then fail "kein Admin-Passwort in der Sicherung" "gefunden"; else pass "kein Admin-Passwort in der Sicherung"; fi
+
+before=$(fingerprint)
+echo 'kein json' > /tmp/bad.json
+expect "Unsinn abgelehnt" "$(restore /tmp/bad.json '')" 'invalid'
+sed 's/xiaomi-r4a/anderes-geraet/' /tmp/backup.json > /tmp/bad.json
+expect "fremdes Gerät abgelehnt" "$(restore /tmp/bad.json '')" 'invalid'
+ucode -e 'import { readfile } from "fs"; let d = json(readfile("/tmp/backup.json")); d.files.shadow = "root::0:0"; printf("%J", d);' > /tmp/bad.json
+expect "zusätzliche Datei abgelehnt" "$(restore /tmp/bad.json '')" 'invalid'
+# chr(39) = einfaches Anführungszeichen: ergibt eine nicht geschlossene Zeichenkette
+ucode -e 'import { readfile } from "fs"; let d = json(readfile("/tmp/backup.json")); d.files.dhcp = "config dhcp " + chr(39) + "offen"; printf("%J", d);' > /tmp/bad.json
+expect "kaputte Konfiguration abgelehnt" "$(restore /tmp/bad.json '')" 'invalid'
+sed "s/$GKEY/$ADMIN2/g" /tmp/backup.json > /tmp/bad.json
+expect "WLAN-Schlüssel gleich Admin-Passwort abgelehnt" "$(restore /tmp/bad.json '')" 'invalid'
+expect "abgelehnte Dateien ändern nichts" "$(fingerprint)" "$before"
+
+uci set wireless.default_radio0.ssid='Veraendert'; uci commit wireless
+expect "Sicherung einspielen" "$(restore /tmp/backup.json '')" '"ok":true'
+expect "alle Konfigurationen wiederhergestellt" "$(fingerprint)" "$before"
+expect "WLAN-Datei nur für root lesbar" "$(ls -l /etc/config/wireless)" '-rw-------'
+if login "$ADMIN2"; then pass "Admin-Passwort unverändert"; else fail "Admin-Passwort unverändert" "keine Sitzung"; fi
+
+echo "== Wiederherstellung auf frischem Gerät"
+uci set tppeak.main.configured='0'; uci set wireless.default_radio0.ssid='Frisch'; uci commit
+passwd -d root >/dev/null 2>&1
+if login ''; then pass "Anmeldung auf frischem Gerät"; else fail "Anmeldung auf frischem Gerät" "keine Sitzung"; fi
+expect "ohne Admin-Passwort abgelehnt" "$(restore /tmp/backup.json '')" 'invalid'
+expect "WLAN-Passwort als Admin-Passwort abgelehnt" "$(restore /tmp/backup.json "$WIFI")" 'invalid'
+expect "Wiederherstellung im Assistenten" "$(restore /tmp/backup.json "$ADMIN1")" '"ok":true'
+expect "wieder eingerichtet" "$(uci -q get tppeak.main.configured)" '1'
+expect "WLAN-Name aus der Sicherung" "$(uci -q get wireless.default_radio0.ssid)" 'Beispielnetz'
+if login ''; then fail "leeres Passwort nach Wiederherstellung gesperrt" "Anmeldung gelang"; else pass "leeres Passwort nach Wiederherstellung gesperrt"; fi
+if login "$ADMIN1"; then pass "neues Admin-Passwort gilt"; else fail "neues Admin-Passwort gilt" "keine Sitzung"; fi
+
 echo
 if [ "$FAILED" -eq 0 ]; then echo "ERGEBNIS: alle Prüfungen bestanden"; exit 0; fi
 echo "== Dienstprotokolle"; cat /tmp/*.service.log; logread 2>/dev/null | tail -n 40

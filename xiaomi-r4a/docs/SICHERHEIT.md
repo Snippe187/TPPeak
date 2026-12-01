@@ -40,3 +40,17 @@ Grenzen:
 - Das Gast-Subnetz ist fest `192.168.3.0/24`; nutzt das Netz hinter dem WAN-Port dasselbe, kollidiert es.
 - Über den DNS-Server des Routers können Gäste Namen aus dem LAN auflösen.
 - `isolate` wirkt je Funkmodul; Gäste auf verschiedenen Bändern sind nicht voneinander getrennt.
+
+## Sicherung
+JSON mit sechs uci-Konfigurationen (system, network, wireless, dhcp, firewall, tppeak). Kein Archiv,
+damit beim Einspielen keine beliebigen Dateien geschrieben werden können. Vor dem Schreiben wird alles
+geprüft; geschriebene Dateien sind nur für `root` lesbar.
+
+Grenzen:
+- **Unverschlüsselt**, enthält WLAN-Schlüssel und weitere in uci gespeicherte Geheimnisse.
+- Das Admin-Passwort ist nicht enthalten.
+- uci-Konfigurationen können selbst Skripte einbinden, und der Inhalt wird nicht inhaltlich bewertet:
+  **nur eigene Sicherungen einspielen.**
+- Pakete späterer Module mit eigenen Konfigurationen müssen in `backupfile.uc` ergänzt werden; ältere
+  Sicherungen brauchen dann eine neue `schema`-Version.
+- Höchstens 48 000 Bytes (Anfragegrenze von uhttpd). Am echten Gerät prüfen, ob die Konfiguration passt.

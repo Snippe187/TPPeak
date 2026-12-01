@@ -9,6 +9,7 @@ import modules from '../files/www/tppeak/js/modules/registry.js';
 import core from '../files/www/tppeak/js/i18n/core.js';
 import wizard from '../files/www/tppeak/js/setup/wizard.js';
 import { checkSetup } from '../files/www/tppeak/js/core/validate.js';
+import { inspectBackup } from '../files/www/tppeak/js/core/backupfile.js';
 
 const www = fileURLToPath(new URL('../files/www/tppeak', import.meta.url));
 const walk = (dir) => readdirSync(dir, { withFileTypes: true })
@@ -62,4 +63,13 @@ test('Oberfläche bleibt unter dem Flash-Budget von 300 KiB', () => {
   const size = walk(www).reduce((n, f) => n + statSync(f).size, 0);
   console.log(`# UI unkomprimiert: ${(size / 1024).toFixed(1)} KiB`);
   assert.ok(size < 300 * 1024);
+});
+
+test('Vorprüfung von Sicherungsdateien', () => {
+  const ok = { format: 'tppeak-backup', schema: 1, device: 'xiaomi-r4a', version: '0.1.0', created: 1, mode: 'ap', files: {} };
+  const check = (change) => inspectBackup(JSON.stringify({ ...ok, ...change }));
+  assert.equal(check({}).mode, 'ap');
+  for (const bad of [{ device: 'anderes' }, { schema: 2 }, { mode: 'x' }, { format: 'x' }, { files: 'x' }, { pad: 'x'.repeat(50000) }])
+    assert.equal(check(bad), null);
+  assert.equal(inspectBackup('kein json'), null);
 });

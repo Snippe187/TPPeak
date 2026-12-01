@@ -42,6 +42,10 @@ function rpc([session, object, method, args]) {
     Object.assign(guest, { enabled: args.enabled }, args.enabled ? { ssid: args.ssid, has_key: true } : {});
     return [0, { ok: true }];
   }
+  if (object === 'tppeak.backup' && method === 'create') {
+    return [0, { content: JSON.stringify({ format: 'tppeak-backup', schema: 1, device: 'xiaomi-r4a', version: info.version, created: Math.floor(Date.now() / 1000), mode: info.mode, files: {} }) }];
+  }
+  if (object === 'tppeak.backup' && method === 'restore') { info.configured = true; return [0, { ok: true }]; }
   return [3];
 }
 

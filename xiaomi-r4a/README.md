@@ -24,7 +24,7 @@ Start des Images, alles auf echter Hardware.
 ## Funktionen
 | Nr. | Modul | Funktion | Stand |
 |---|---|---|---|
-| 1 | `setup` | Einrichtungsassistent (AP, Router; Sicherung einspielen noch gesperrt) | Grundgerüst |
+| 1 | `setup` | Einrichtungsassistent (AP, Router, Sicherung einspielen) | Grundgerüst |
 | 2 | `system` | Admin-Passwort getrennt vom WLAN-Passwort | Grundgerüst |
 | 3 | `system` | Access Point / Router umschaltbar | Grundgerüst |
 | 4 | `radios` | 2,4 / 5 GHz einzeln, Zeitplan | Grundgerüst (manuell; Zeitplan fehlt) |
@@ -39,7 +39,7 @@ Start des Images, alles auf echter Hardware.
 | 13 | `schedules` | Zeitpläne | geplant |
 | 14 | `security` | Sicherheits-Hinweise | geplant |
 | 15 | `speedtest` | Speedtest mit Verlauf | geplant |
-| 16 | `backup` | Sicherung, wöchentlich, auch SMB | geplant |
+| 16 | `backup` | Sicherung, wöchentlich, auch SMB | Grundgerüst (manuell; wöchentlich, SMB, Verschlüsselung fehlen) |
 | 17 | `mesh` | Mesh / Roaming | geplant |
 | 18 | `peers` | TPPeak-Geräte im Netzwerk | geplant |
 | 19 | `update` | Update-Prüfung gegen GitHub | geplant |
