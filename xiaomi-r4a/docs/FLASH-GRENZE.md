@@ -17,7 +17,7 @@ auch das beschreibbare Overlay.
 |---|---|---|
 | wireguard | `kmod-wireguard`, `wireguard-tools` | gering erwartet |
 | qos | `sqm-scripts` (zieht `tc`, `kmod-sched-cake`, `kmod-ifb` nach) | im Image vorgesehen, Größe noch nicht gemessen; CPU-Last bei hohen Datenraten nicht gemessen |
-| adblock | `adblock-lean` oder `adblock` | RAM für Listen; Verfügbarkeit im Paketfeed prüfen |
+| adblock | kein Paket: eigene Umsetzung mit dnsmasq (`addnhosts`) | keine zusätzliche Imagegröße; RAM für die Liste: etwa 10 bis 15 MB bei 80 000 Domains (geschätzt, nicht gemessen) |
 | mesh | `usteer` (26 KiB), `wpad-mbedtls` (854 KiB statt 508 KiB für `wpad-basic-mbedtls`) | im Image, gebaut und gemessen (siehe Messwerte). `wpad-mesh-mbedtls` (756 KiB) nur für ein Funk-Mesh nötig |
 | backup (SMB) | CIFS-Kernelmodul oder `smbclient` | Samba-Werkzeuge können groß sein |
 | speedtest | offen | keine Laufzeitumgebungen wie Python |

@@ -502,6 +502,57 @@ expect "ausschalten" "$(rpc tppeak.security set "$(secset false 10)")" '"ok":tru
 expect "ausgeschaltet: kein Alarm trotz Anlass" "$(rpc tppeak.security get '{}')" '"alert":false'
 rm -f /sbin/logread
 
+echo "== Werbeblocker"
+# Wartet, bis die Aktualisierung im Hintergrund fertig ist (höchstens 60 s)
+ad_wait() { i=0; sleep 1; while [ -e /tmp/tppeak/adblock.running ] && [ "$i" -lt 60 ]; do sleep 1; i=$((i + 1)); done; }
+adset() { printf '{"enabled":%s,"sources":[%s],"own":[%s],"allow":[%s]}\n' "$1" "$2" "$3" "$4"; }
+SRC='"https://example.invalid/hosts"'
+keep=$SID; SID=$NONE
+expect "Werbeblocker ohne Anmeldung gesperrt" "$(rpc tppeak.adblock get '{}')" '-32002'
+SID=$keep
+expect "anfangs aus" "$(rpc tppeak.adblock get '{}')" '"enabled":false'
+expect "Adresse ohne https abgelehnt" "$(rpc tppeak.adblock set "$(adset true '"http://example.org/hosts"' '' '')")" 'invalid'
+expect "IP-Adresse als Quelle abgelehnt" "$(rpc tppeak.adblock set "$(adset true '"https://192.168.1.1/hosts"' '' '')")" 'invalid'
+expect "Zugangsdaten in der Adresse abgelehnt" "$(rpc tppeak.adblock set "$(adset true '"https://user:pw@example.org/hosts"' '' '')")" 'invalid'
+expect "Port in der Adresse abgelehnt" "$(rpc tppeak.adblock set "$(adset true '"https://example.org:8443/hosts"' '' '')")" 'invalid'
+expect "localhost abgelehnt" "$(rpc tppeak.adblock set "$(adset true '"https://localhost/hosts"' '' '')")" 'invalid'
+expect "Shell-Zeichen in der Adresse abgelehnt" "$(rpc tppeak.adblock set "$(adset true '"https://example.org/a;reboot"' '' '')")" 'invalid'
+expect "ungültige Domain abgelehnt" "$(rpc tppeak.adblock set "$(adset true $SRC '"ungueltig"' '')")" 'invalid'
+expect "Domain mit Sonderzeichen abgelehnt" "$(rpc tppeak.adblock set "$(adset true $SRC '"a b.example"' '')")" 'invalid'
+expect "ohne Quelle und ohne eigene Domains abgelehnt" "$(rpc tppeak.adblock set "$(adset true '' '' '')")" 'invalid'
+expect "zu viele Quellen abgelehnt" "$(rpc tppeak.adblock set "$(adset true '"https://a.example/x","https://b.example/x","https://c.example/x","https://d.example/x"' '' '')")" 'invalid'
+expect "nichts gespeichert" "$(uci -q get tppeak.adblock.enabled || echo leer)" 'leer'
+expect "Einschalten (eigene Domain)" "$(rpc tppeak.adblock set "$(adset true '' '"werbung.example","tracker.example"' '"erlaubt.example"')")" '"ok":true'
+ad_wait
+expect "dnsmasq liest die Liste" "$(uci -q get dhcp.@dnsmasq[0].addnhosts)" '/tmp/tppeak/adblock.hosts'
+expect "Liste wurde gebaut" "$(cat /tmp/tppeak/adblock.hosts)" '0.0.0.0 werbung.example'
+expect "zwei Einträge gemeldet" "$(rpc tppeak.adblock get '{}')" '"count":2'
+expect "kein Fehler" "$(rpc tppeak.adblock get '{}')" '"error":null'
+expect "Quelle ohne Erreichbarkeit: Einschalten" "$(rpc tppeak.adblock set "$(adset true $SRC '"werbung.example"' '')")" '"ok":true'
+ad_wait
+expect "Ladefehler gemeldet" "$(rpc tppeak.adblock get '{}')" '"error":"download"'
+expect "bisherige Liste bleibt bei Ladefehler" "$(cat /tmp/tppeak/adblock.hosts)" '0.0.0.0 werbung.example'
+
+cat > /tmp/adblock-test.uc <<'EOF'
+import * as a from 'tppeak.adblock';
+let text = [
+	'# Kommentar', '', '127.0.0.1 localhost', '::1 localhost', '0.0.0.0 0.0.0.0', '0.0.0.0 broadcasthost',
+	'0.0.0.0 Werbung.Example', '0.0.0.0 werbung.example', '127.0.0.1   tracker.example  # Anmerkung',
+	'0.0.0.0 shop.erlaubt.example', '0.0.0.0 erlaubt.example', '0.0.0.0 ungueltig_domain', '0.0.0.0 -falsch.example',
+	'1.2.3.4 fremd.example', '0.0.0.0 ok-name.example', '0.0.0.0 keinpunkt', '0.0.0.0 a..b.example'
+].join('\n');
+let r = a.build(text, [ 'eigen.example', 'erlaubt.example', 'tracker.example' ], [ 'erlaubt.example' ]);
+printf("%J", [ r.count, split(trim(r.content), '\n') ]);
+printf("\n%J", [ a.valid_url('https://example.org/hosts'), a.valid_url('http://example.org/hosts'), a.valid_url('https://1.2.3.4/x'), a.valid_url('https://exa mple.org/'), a.valid_url('https://example.org/x?y=1'), a.valid_domain('a.b'), a.valid_domain('ab'), a.valid_domain('A.B') ]);
+EOF
+ucode /tmp/adblock-test.uc > /tmp/adblock-out
+expect "Hosts-Format: Auswahl und Zähler" "$(head -1 /tmp/adblock-out | tr -d ' \n')" '[4,["0.0.0.0werbung.example","0.0.0.0tracker.example","0.0.0.0ok-name.example","0.0.0.0eigen.example"]]'
+expect "Prüfungen für Adressen und Domains" "$(tail -1 /tmp/adblock-out | tr -d ' \n')" '[true,false,false,false,true,true,false,false]'
+
+expect "Ausschalten" "$(rpc tppeak.adblock set "$(adset false '' '"werbung.example"' '')")" '"ok":true'
+expect "dnsmasq liest die Liste nicht mehr" "$(uci -q get dhcp.@dnsmasq[0].addnhosts || echo keine)" 'keine'
+expect "Liste geleert" "$(wc -c < /tmp/tppeak/adblock.hosts | tr -d ' ')" '0'
+
 echo "== Startseite"
 keep=$SID; SID=$NONE
 expect "Status ohne Anmeldung gesperrt" "$(rpc tppeak.status get '{}')" '-32002'

@@ -20,6 +20,7 @@ const devices = [
   { mac: '00:00:5e:00:53:08', ip: '192.168.3.101', hostname: 'gast-handy', online: true, link: '2g', guest: true, category: 'phone', policy: 'none', alias: '' },
 ];
 let allowOnly = false;
+const adblock = { enabled: false, sources: [], own: [], allow: [], count: 0, updated: 0, error: null, running: false };
 const security = { enabled: false, threshold: 5, known: ['00:00:5e:00:53:01', '00:00:5e:00:53:03'] };
 const qos = { enabled: false, down: 0, up: 0, installed: true, priorities: [] };
 const mesh = { roaming: { r: false, k: false, v: false, domain: '' }, usteer: { installed: true, enabled: false, min_snr: 0 } };
@@ -139,6 +140,17 @@ function rpc([session, object, method, args]) {
   if (object === 'tppeak.security' && method === 'set') { Object.assign(security, { enabled: args.enabled, threshold: args.threshold }); return [0, { ok: true }]; }
   if (object === 'tppeak.security' && method === 'acknowledge') { security.known.push(args.mac); return [0, { ok: true }]; }
   if (object === 'tppeak.security' && method === 'acknowledge_all') { for (const d of devices) if (!d.guest && !security.known.includes(d.mac)) security.known.push(d.mac); return [0, { ok: true }]; }
+  if (object === 'tppeak.adblock' && method === 'get') {
+    const done = adblock.running && Date.now() > adblock.finish;
+    if (done) Object.assign(adblock, { running: false, updated: Math.floor(Date.now() / 1000), count: adblock.sources.length ? 80616 + adblock.own.length : adblock.own.length });
+    return [0, { ...adblock, mode: info.mode, presets: [{ id: 'stevenblack', url: 'https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts', entries: 80000 }], max_sources: 3, max_names: 200 }];
+  }
+  if (object === 'tppeak.adblock' && method === 'set') {
+    Object.assign(adblock, { enabled: args.enabled, sources: args.sources, own: args.own, allow: args.allow, running: args.enabled, finish: Date.now() + 5000 });
+    if (!args.enabled) Object.assign(adblock, { count: 0, updated: 0, running: false });
+    return [0, { ok: true }];
+  }
+  if (object === 'tppeak.adblock' && method === 'update') { Object.assign(adblock, { running: true, finish: Date.now() + 5000 }); return [0, { ok: true }]; }
   return [3];
 }
 

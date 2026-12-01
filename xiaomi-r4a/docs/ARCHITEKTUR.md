@@ -118,3 +118,18 @@ SSH-Anmeldungen aus dem Systemprotokoll (`logread`, dropbear). Die Oberfläche f
 bei einem Hinweis ein gelbes Symbol in der Kopfzeile. Die Geräteerkennung liegt gemeinsam in `tppeak.devicescan`.
 Grenzen: Fehl-Anmeldungen an der Weboberfläche protokolliert rpcd nicht (kein Schutz vor Raten dort); das
 Systemprotokoll ist klein und nach einem Neustart leer; wechselnde MAC-Adressen erscheinen als neue Geräte.
+
+## Werbeblocker
+Eigene Umsetzung statt `adblock`/`adblock-lean`: dnsmasq liest die Blockliste als `addnhosts`-Datei
+(`0.0.0.0 domain`) aus dem RAM (`/tmp/tppeak/adblock.hosts`). Ein eigener Prozess
+(`/usr/libexec/tppeak/adblock-update.uc`, gestartet von cron täglich 04:30, nach einem Neustart über
+`/etc/hotplug.d/iface/90-tppeak` und beim Speichern der Einstellungen) lädt die Listen und baut die Datei. Er läuft
+**außerhalb von rpcd**, damit das Laden die Oberfläche nicht blockiert. Bei einem Ladefehler bleibt die bisherige
+Liste aktiv.
+- Quellen nur per https, ohne Port, Zugangsdaten und IP-Adressen, höchstens 3; Ladegröße höchstens 8 MB, höchstens
+  300 000 Einträge. Aufruf von `uclient-fetch` ohne Shell.
+- Eigene Domains und Ausnahmen (Ausnahmen gelten auch für Unterdomains), höchstens je 200.
+- Grenzen: nur Geräte mit diesem Gerät als DNS-Server (Router-Modus alle, AP-Modus nur Gäste); eigenes DNS und
+  DNS-over-HTTPS umgehen den Blocker; keine Statistik über Blockierungen; Liste nach Neustart zunächst leer.
+- **Am Gerät zu prüfen:** `addnhosts` mit fehlender Datei beim Start, Speicherbedarf und Ladezeit auf dem MT7621,
+  ob `ucode` als eigenständiges Programm die Module findet.

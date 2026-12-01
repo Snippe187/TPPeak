@@ -1,0 +1,8 @@
+#!/bin/sh
+# Nach dem Start (und wenn eine Schnittstelle hochkommt) die Werbeblocker-Liste laden, falls sie fehlt.
+# Die Liste liegt im RAM und ist nach jedem Neustart weg.
+[ "$ACTION" = ifup ] || exit 0
+[ "$INTERFACE" = wan ] || [ "$INTERFACE" = lan ] || exit 0
+[ "$(uci -q get tppeak.adblock.enabled)" = 1 ] || exit 0
+[ -s /tmp/tppeak/adblock.hosts ] && exit 0
+( sleep 30; ubus -S call tppeak.adblock update >/dev/null 2>&1 ) &

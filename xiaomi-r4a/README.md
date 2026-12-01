@@ -40,7 +40,7 @@ Zähler des WAN-Ports bei Hardware-Offloading stimmen.
 | 7 | `leases` | Feste IP-Zuweisungen (Liste startet leer) | gebaut, nur Router-Modus; nur im Container getestet |
 | 8 | `wireguard` | Fernzugriff | geplant |
 | 9 | `qos` | Priorisierung: Bandbreite begrenzen, gleichmäßig verteilen, Geräte beim Hochladen bevorzugen | gebaut, nur Router-Modus; Backend noch nicht getestet; Anwendungsprofile fehlen |
-| 10 | `adblock` | Werbe-/Tracker-Blocker | geplant |
+| 10 | `adblock` | Werbe-/Tracker-Blocker (DNS, Hosts-Listen, Ausnahmen) | gebaut; Backend noch nicht getestet; wirkt nur bei Geräten mit diesem Gerät als DNS-Server |
 | 11 | `parental` | Kindersicherung | geplant |
 | 12 | `netmap` | Netzwerkkarte | gebaut (SVG, aktualisiert alle 5 s); im Container getestet |
 | 13 | `schedules` | Zeitpläne | geplant |

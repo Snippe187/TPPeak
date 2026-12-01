@@ -14,5 +14,8 @@ grep -q 'tppeak.devices sample' /etc/crontabs/root 2>/dev/null ||
 # WLAN-Zeitpläne: jede Minute prüfen (schreibt nur bei einem Wechsel)
 grep -q 'tppeak.radios tick' /etc/crontabs/root ||
 	echo '* * * * * ubus -S call tppeak.radios tick >/dev/null 2>&1' >> /etc/crontabs/root
+# Werbeblocker-Liste täglich neu laden (nur wenn eingeschaltet)
+grep -q 'tppeak.adblock update' /etc/crontabs/root ||
+	echo '30 4 * * * ubus -S call tppeak.adblock update >/dev/null 2>&1' >> /etc/crontabs/root
 /etc/init.d/cron enable
 exit 0
