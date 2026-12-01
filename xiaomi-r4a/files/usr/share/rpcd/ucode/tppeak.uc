@@ -1,0 +1,131 @@
+#!/usr/bin/env ucode
+// ubus-Objekt "tppeak": Info, Einrichtung, Betriebsart, Admin-Passwort. UNGETESTET.
+'use strict';
+
+import { cursor } from 'uci';
+import { readfile, popen } from 'fs';
+import { connect } from 'ubus';
+import * as v from 'tppeak.validate';
+import * as netmode from 'tppeak.netmode';
+
+function configured(uci) {
+	return uci.get('tppeak', 'main', 'configured') == '1';
+}
+
+function reboot_later() {
+	system('(sleep 3; reboot) >/dev/null 2>&1 &');   // feste Zeichenkette, keine Nutzereingaben
+}
+
+// Passwort geht ausschließlich über stdin, nie über Kommandozeile oder Shell.
+function set_root_password(password) {
+	let p = popen('passwd root >/dev/null 2>&1', 'w');
+	if (!p)
+		return false;
+	p.write(`${password}\n${password}\n`);
+	return p.close() == 0;
+}
+
+function setup_wifi(uci, a) {
+	let radios = [];
+	uci.foreach('wireless', 'wifi-device', (s) => { push(radios, s['.name']); });
+	for (let radio in radios) {
+		let iface = `default_${radio}`;
+		uci.set('wireless', radio, 'country', a.country);
+		uci.set('wireless', radio, 'disabled', '0');
+		uci.set('wireless', iface, 'wifi-iface');
+		uci.set('wireless', iface, 'device', radio);
+		uci.set('wireless', iface, 'mode', 'ap');
+		uci.set('wireless', iface, 'network', 'lan');
+		uci.set('wireless', iface, 'ssid', a.ssid);
+		uci.set('wireless', iface, 'encryption', 'psk2+ccmp');
+		uci.set('wireless', iface, 'key', a.wifi_key);
+		uci.set('wireless', iface, 'disabled', '0');
+	}
+	return length(radios) > 0;
+}
+
+const methods = {
+	// Ohne Anmeldung erreichbar: hier niemals Geheimnisse oder Netzwerkdaten ausgeben.
+	info: {
+		call: function() {
+			let uci = cursor();
+			return {
+				product: 'TPPeak',
+				device: 'xiaomi-r4a',
+				version: trim(readfile('/usr/share/tppeak/VERSION') ?? 'dev'),
+				configured: configured(uci),
+				mode: uci.get('tppeak', 'main', 'mode') ?? 'router'
+			};
+		}
+	},
+
+	setup_apply: {
+		args: { mode: '', hostname: '', country: '', ssid: '', wifi_key: '', admin_password: '' },
+		call: function(req) {
+			let a = req.args, uci = cursor();
+			if (configured(uci))
+				return { error: 'configured' };
+			if (!v.mode(a.mode) || !v.hostname(a.hostname) || !v.country(a.country) || !v.ssid(a.ssid) ||
+			    !v.wifi_key(a.wifi_key) || !v.admin_password(a.admin_password) || a.admin_password == a.wifi_key)
+				return { error: 'invalid' };
+
+			let system_section = null;
+			uci.foreach('system', 'system', (s) => { system_section ??= s['.name']; });
+			if (!system_section || !setup_wifi(uci, a) || !netmode.apply(uci, a.mode))
+				return { error: 'backend' };
+			uci.set('system', system_section, 'hostname', a.hostname);
+
+			// Erst das Passwort: schlägt es fehl, wird nichts gespeichert.
+			if (!set_root_password(a.admin_password))
+				return { error: 'backend' };
+
+			uci.set('tppeak', 'main', 'configured', '1');
+			for (let config in [ 'system', 'wireless', 'network', 'dhcp', 'tppeak' ])
+				uci.commit(config);
+			netmode.set_services(a.mode);
+			reboot_later();
+			return { ok: true };
+		}
+	},
+
+	set_mode: {
+		args: { mode: '' },
+		call: function(req) {
+			let uci = cursor();
+			if (!v.mode(req.args.mode))
+				return { error: 'invalid' };
+			if (!netmode.apply(uci, req.args.mode))
+				return { error: 'backend' };
+			for (let config in [ 'network', 'dhcp', 'tppeak' ])
+				uci.commit(config);
+			netmode.set_services(req.args.mode);
+			reboot_later();
+			return { ok: true };
+		}
+	},
+
+	set_admin_password: {
+		args: { old: '', new: '' },
+		call: function(req) {
+			let a = req.args;
+			if (!v.admin_password(a.new))
+				return { error: 'invalid' };
+
+			let uci = cursor(), same = false;
+			uci.foreach('wireless', 'wifi-iface', (s) => { if (s.key == a.new) same = true; });
+			if (same)
+				return { error: 'invalid' };
+
+			// Altes Passwort prüfen. Rückfrage an rpcd aus rpcd heraus: am Gerät auf Blockieren testen.
+			let bus = connect();
+			let check = bus.call('session', 'login', { username: 'root', password: a.old ?? '', timeout: 5 });
+			if (!check?.ubus_rpc_session)
+				return { error: 'auth' };
+			bus.call('session', 'destroy', { ubus_rpc_session: check.ubus_rpc_session });
+
+			return set_root_password(a.new) ? { ok: true } : { error: 'backend' };
+		}
+	}
+};
+
+return { tppeak: methods };

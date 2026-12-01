@@ -1,0 +1,3 @@
+config tppeak 'main'
+	option configured '0'
+	option mode 'router'

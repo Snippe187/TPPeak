@@ -1,0 +1,9 @@
+#!/bin/sh
+# Läuft einmal beim ersten Start: Weboberfläche auf TPPeak umstellen.
+uci -q batch <<EOT
+set uhttpd.main.home='/www/tppeak'
+set uhttpd.main.ubus_prefix='/ubus'
+set uhttpd.main.rfc1918_filter='1'
+commit uhttpd
+EOT
+exit 0

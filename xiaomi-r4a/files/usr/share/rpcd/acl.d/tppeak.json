@@ -1,0 +1,11 @@
+{
+	"unauthenticated": {
+		"description": "TPPeak: nur Basisinfo ohne Anmeldung",
+		"read": { "ubus": { "tppeak": [ "info" ] } }
+	},
+	"tppeak": {
+		"description": "TPPeak Verwaltung",
+		"read": { "ubus": { "tppeak": [ "info" ], "tppeak.devices": [ "list" ] } },
+		"write": { "ubus": { "tppeak": [ "setup_apply", "set_mode", "set_admin_password" ], "tppeak.devices": [ "set" ] } }
+	}
+}
