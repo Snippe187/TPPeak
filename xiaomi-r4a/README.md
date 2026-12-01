@@ -1,0 +1,68 @@
+# TPPeak – Xiaomi Mi Router 4A Gigabit (R4A)
+
+## Gerät
+MediaTek MT7621 (880 MHz, 2 Kerne / 4 Threads), 128 MB RAM, 16 MB Flash, 2,4 + 5 GHz WLAN, 3 Ethernet-Ports.
+Ziel: OpenWrt `ramips/mt7621`.
+
+**Vor dem Bauen die Hardware-Revision klären.** OpenWrt kennt zwei Profile mit verschiedenen
+WLAN-Treibern: `xiaomi_mi-router-4a-gigabit` und `xiaomi_mi-router-4a-gigabit-v2`.
+Ein falsches Image kann das Gerät unbrauchbar machen.
+
+## Status (2026-12-01)
+Grundgerüst. Die Oberfläche läuft mit dem Entwicklungsserver (simuliertes Backend).
+**Nicht getestet:** ucode-Backend, uci-defaults, Build-Skript, alles auf echter Hardware.
+
+## Funktionen
+| Nr. | Modul | Funktion | Stand |
+|---|---|---|---|
+| 1 | `setup` | Einrichtungsassistent (AP, Router; Sicherung einspielen noch gesperrt) | Grundgerüst |
+| 2 | `system` | Admin-Passwort getrennt vom WLAN-Passwort | Grundgerüst |
+| 3 | `system` | Access Point / Router umschaltbar | Grundgerüst |
+| 4 | `radios` | 2,4 / 5 GHz einzeln, Zeitplan | geplant |
+| 5 | `guest` | Gastnetz | geplant |
+| 6 | `devices` | Geräteliste: Name, Kategorie, Regel | Grundgerüst (Regel wird nicht durchgesetzt, kein Verlauf) |
+| 7 | `leases` | Feste IP-Zuweisungen (leer) | geplant |
+| 8 | `wireguard` | Fernzugriff | geplant |
+| 9 | `qos` | Priorisierung | geplant |
+| 10 | `adblock` | Werbe-/Tracker-Blocker | geplant |
+| 11 | `parental` | Kindersicherung | geplant |
+| 12 | `netmap` | Netzwerkkarte | geplant |
+| 13 | `schedules` | Zeitpläne | geplant |
+| 14 | `security` | Sicherheits-Hinweise | geplant |
+| 15 | `speedtest` | Speedtest mit Verlauf | geplant |
+| 16 | `backup` | Sicherung, wöchentlich, auch SMB | geplant |
+| 17 | `mesh` | Mesh / Roaming | geplant |
+| 18 | `peers` | TPPeak-Geräte im Netzwerk | geplant |
+| 19 | `update` | Update-Prüfung gegen GitHub | geplant |
+
+## Entwickeln ohne Gerät
+Node 20 oder neuer, keine Abhängigkeiten, kein Build-Schritt. In diesem Ordner:
+
+```sh
+node dev/server.mjs               # Einrichtungsassistent
+node dev/server.mjs --configured  # Verwaltung; jedes Passwort wird angenommen
+node --test tests/ui.test.mjs
+```
+Adresse: <http://127.0.0.1:8087>
+
+## Bauen
+`build/build.sh` nutzt den OpenWrt ImageBuilder (Linux/WSL). Noch nie ausgeführt.
+Vorgesehen ist OpenWrt 25.12 (am 2026-12-01 aktuelle stabile Reihe laut downloads.openwrt.org: 25.12.6).
+Die Profildaten wurden nur im Zweig 24.10 nachgesehen und nur als Zusammenfassung gelesen:
+vor dem ersten Build in 25.12 prüfen, auch die Paketnamen.
+
+## Installieren
+Noch nicht freigegeben. Reihenfolge, wenn es so weit ist:
+1. Revision und Flash-Layout am Gerät feststellen, Original-Partitionen sichern.
+2. Wiederherstellungsweg für genau diese Revision klären und bereitlegen.
+3. Zuerst unverändertes OpenWrt testen.
+4. Erst dann TPPeak als Sysupgrade-Image.
+
+Nach dem Flashen hat `root` kein Passwort und das WLAN ist aus: die Einrichtung per LAN-Kabel
+sofort in einem vertrauenswürdigen Netz abschließen.
+
+## Weitere Dokumente
+- [Architektur und Entscheidungen](docs/ARCHITEKTUR.md)
+- [Module nachrüsten](docs/MODULE.md)
+- [Flash-Grenze](docs/FLASH-GRENZE.md)
+- [Sicherheit](docs/SICHERHEIT.md)

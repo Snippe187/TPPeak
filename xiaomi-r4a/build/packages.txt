@@ -1,0 +1,10 @@
+# Zusätzlich (+) oder entfernt (-) gegenüber dem Standardumfang des Profils.
+# Nur das, was das Grundgerüst braucht. Pakete späterer Module siehe docs/FLASH-GRENZE.md.
+uhttpd
+uhttpd-mod-ubus
+rpcd
+rpcd-mod-ucode
+ucode
+ucode-mod-fs
+ucode-mod-uci
+ucode-mod-ubus
