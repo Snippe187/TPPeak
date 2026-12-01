@@ -28,3 +28,15 @@
 
 ## Repo
 Öffentlich. Keine Schlüssel, Passwörter, Sicherungen, echten MAC- oder IP-Daten.
+
+## Gastnetz (nur Router-Modus)
+Eigene Bridge und Zone: Eingang und Weiterleitung abgelehnt, erlaubt sind DNS, DHCP und der Weg ins
+WAN ohne private IPv4-Netze. Der Schlüssel muss sich vom WLAN- und Admin-Passwort unterscheiden und
+wird nicht an die Oberfläche zurückgegeben.
+
+Grenzen:
+- **Der Datenverkehr ist nie getestet worden.** Vor echter Nutzung am Router prüfen, dass Gäste weder
+  LAN noch Oberfläche noch das Netz hinter dem WAN-Port erreichen.
+- Das Gast-Subnetz ist fest `192.168.3.0/24`; nutzt das Netz hinter dem WAN-Port dasselbe, kollidiert es.
+- Über den DNS-Server des Routers können Gäste Namen aus dem LAN auflösen.
+- `isolate` wirkt je Funkmodul; Gäste auf verschiedenen Bändern sind nicht voneinander getrennt.

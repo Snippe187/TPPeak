@@ -47,6 +47,14 @@ config interface 'wan'
 	option device 'wan'
 	option proto 'dhcp'
 EOF
+cat > /etc/config/firewall <<'EOF'
+config zone
+	option name 'lan'
+	list network 'lan'
+config zone
+	option name 'wan'
+	list network 'wan'
+EOF
 cat > /etc/config/wireless <<'EOF'
 config wifi-device 'radio0'
 	option band '2g'
@@ -128,6 +136,49 @@ if login "$ADMIN2"; then pass "Anmeldung mit neuem Passwort"; else fail "Anmeldu
 expect "Umschalten auf Router" "$(rpc tppeak set_mode '{"mode":"router"}')" '"ok":true'
 expect "LAN wieder fest" "$(uci -q get network.lan.proto)" 'static'
 case " $(uci -q get network.@device[0].ports) " in *" wan "*) fail "WAN-Port aus der Bridge" "noch enthalten" ;; *) pass "WAN-Port aus der Bridge" ;; esac
+
+echo "== WLAN-Bänder"
+expect "beide Bänder gemeldet" "$(rpc tppeak.radios get '{}')" '"band":"5g"'
+expect "5 GHz ausschalten" "$(rpc tppeak.radios set '{"radio":"radio1","enabled":false}')" '"ok":true'
+expect "5 GHz gespeichert als aus" "$(uci -q get wireless.radio1.disabled)" '1'
+expect "2,4 GHz unverändert" "$(uci -q get wireless.radio0.disabled)" '0'
+expect "5 GHz einschalten" "$(rpc tppeak.radios set '{"radio":"radio1","enabled":true}')" '"ok":true'
+expect "5 GHz gespeichert als an" "$(uci -q get wireless.radio1.disabled)" '0'
+expect "fremder Abschnitt abgelehnt" "$(rpc tppeak.radios set '{"radio":"default_radio0","enabled":false}')" 'invalid'
+
+echo "== Gastnetz"
+guest() { printf '{"enabled":%s,"ssid":"%s","key":"%s"}\n' "$1" "$2" "$3"; }
+GKEY='container-test-gast'
+expect "anfangs aus" "$(rpc tppeak.guest get '{}')" '"enabled":false'
+expect "ohne Schlüssel abgelehnt" "$(rpc tppeak.guest set "$(guest true Gast '')")" 'invalid'
+expect "kurzer Schlüssel abgelehnt" "$(rpc tppeak.guest set "$(guest true Gast kurz)")" 'invalid'
+expect "WLAN-Passwort des Hauptnetzes abgelehnt" "$(rpc tppeak.guest set "$(guest true Gast "$WIFI")")" 'invalid'
+expect "Name des Hauptnetzes abgelehnt" "$(rpc tppeak.guest set "$(guest true Beispielnetz "$GKEY")")" 'invalid'
+expect "Admin-Passwort als Gast-Schlüssel abgelehnt" "$(rpc tppeak.guest set "$(guest true Gast "$ADMIN2")")" 'invalid'
+expect "bis hier nichts angelegt" "$(uci -q get network.guest || echo fehlt)" 'fehlt'
+expect "Gastnetz einschalten" "$(rpc tppeak.guest set "$(guest true Gast "$GKEY")")" '"ok":true'
+expect "eigene Bridge" "$(uci -q get network.guest.device)" 'br-guest'
+expect "eigenes DHCP" "$(uci -q get dhcp.guest.interface)" 'guest'
+expect "Zone sperrt Zugriff auf den Router" "$(uci -q get firewall.tppeak_guest_zone.input)" 'REJECT'
+expect "Zone sperrt Weiterleitung" "$(uci -q get firewall.tppeak_guest_zone.forward)" 'REJECT'
+expect "genau eine Weiterleitung aus dem Gastnetz" "$(uci show firewall | grep -c '=forwarding')" '1'
+expect "diese führt ins WAN" "$(uci -q get firewall.tppeak_guest_wan.dest)" 'wan'
+expect "private Netze gesperrt" "$(uci -q get firewall.tppeak_guest_private.dest_ip)" '192.168.0.0/16'
+expect "WLAN auf Band 1" "$(uci -q get wireless.guest_radio0.network)" 'guest'
+expect "WLAN auf Band 2 mit Isolation" "$(uci -q get wireless.guest_radio1.isolate)" '1'
+expect "Hauptnetz unverändert" "$(uci -q get wireless.default_radio0.ssid)" 'Beispielnetz'
+answer=$(rpc tppeak.guest get '{}')
+case "$answer" in *"$GKEY"*) fail "Schlüssel wird nicht ausgegeben" "enthalten" ;; *'"enabled":true'*) pass "Schlüssel wird nicht ausgegeben" ;; *) fail "Schlüssel wird nicht ausgegeben" "$answer" ;; esac
+# Prüft nur, ob fw4 die Regel in den Regelsatz übernimmt, nicht den echten Datenverkehr
+expect "fw4 übernimmt die Sperrregel" "$(fw4 print 2>&1)" 'TPPeak-Guest-no-private'
+expect "Gastnetz ausschalten" "$(rpc tppeak.guest set "$(guest false '' '')")" '"ok":true'
+expect "Gast-WLAN aus" "$(uci -q get wireless.guest_radio0.disabled)" '1'
+expect "wieder ein mit gespeichertem Schlüssel" "$(rpc tppeak.guest set "$(guest true Gast '')")" '"ok":true'
+expect "Schlüssel erhalten" "$(uci -q get wireless.guest_radio1.key)" "$GKEY"
+expect "Wechsel zu Access Point" "$(rpc tppeak set_mode '{"mode":"ap"}')" '"ok":true'
+expect "Gast-WLAN dabei abgeschaltet (Band 1)" "$(uci -q get wireless.guest_radio0.disabled)" '1'
+expect "Gast-WLAN dabei abgeschaltet (Band 2)" "$(uci -q get wireless.guest_radio1.disabled)" '1'
+expect "im AP-Modus nicht einschaltbar" "$(rpc tppeak.guest set "$(guest true Gast '')")" 'router_only'
 
 echo
 if [ "$FAILED" -eq 0 ]; then echo "ERGEBNIS: alle Prüfungen bestanden"; exit 0; fi

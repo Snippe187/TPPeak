@@ -18,7 +18,7 @@ Regeln: DOM nur über `h()`, jeder Text in DE und EN, keine externen Ressourcen.
 ## Reihenfolge (Vorschlag) und Abhängigkeiten
 | Schritt | Module | Hinweis |
 |---|---|---|
-| 1 | `radios`, `guest` | reine uci-Wireless-Arbeit; Gastnetz im AP-Modus braucht ein VLAN-Konzept |
+| 1 | `radios`, `guest` | Grundfunktion gebaut; offen: Zeitplan, Gastnetz im AP-Modus (VLAN-Konzept) |
 | 2 | `backup` (manuell), dann `update` | Rettungsnetz vor allem Weiteren |
 | 3 | `devices` ausbauen, `security`, `netmap` | gemeinsame Datenquelle: WLAN-Clients über hostapd, Verlauf im RAM |
 | 4 | `schedules`, `parental` | Whitelist/Blacklist hier mit durchsetzen |

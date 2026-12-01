@@ -99,7 +99,7 @@ const methods = {
 				return { error: 'invalid' };
 			if (!netmode.apply(uci, req.args.mode))
 				return { error: 'backend' };
-			for (let config in [ 'network', 'dhcp', 'tppeak' ])
+			for (let config in [ 'network', 'dhcp', 'wireless', 'tppeak' ])
 				uci.commit(config);
 			netmode.set_services(req.args.mode);
 			reboot_later();

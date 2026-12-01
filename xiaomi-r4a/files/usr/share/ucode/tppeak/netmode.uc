@@ -1,5 +1,7 @@
 // Umschalten Router <-> Access Point. Ändert nur uci; wirksam nach Neustart.
-// UNGETESTET. Portnamen (wan, br-lan) vor dem ersten Einsatz am Gerät prüfen.
+// Nur im Container getestet. Portnamen (wan, br-lan) vor dem ersten Einsatz am Gerät prüfen.
+
+import * as guestnet from 'tppeak.guestnet';
 
 const ROUTER_SERVICES = [ 'dnsmasq', 'odhcpd', 'firewall' ];
 
@@ -39,6 +41,9 @@ export function apply(uci, mode) {
 		uci.set('network', 'lan', 'ip6assign', '60');
 		uci.delete('dhcp', 'lan', 'ignore');
 	}
+
+	if (mode == 'ap')
+		guestnet.disable(uci);
 
 	uci.set('network', bridge, 'ports', ports);
 	uci.set('tppeak', 'main', 'mode', mode);

@@ -15,7 +15,8 @@ per Shell bestätigen.
 ## Status (2026-12-01)
 Grundgerüst. Die Oberfläche läuft mit dem Entwicklungsserver (simuliertes Backend).
 In GitHub Actions: Backend in einem OpenWrt-25.12.6-Container (x86_64, Beispielkonfiguration)
-31 von 31 Prüfungen bestanden; das v1-Image lässt sich bauen (7 275 086 Bytes).
+31 von 31 Prüfungen bestanden (Stand vor WLAN-Bändern und Gastnetz); das v1-Image lässt sich bauen
+(7 275 086 Bytes, gleicher Stand).
 **Nicht getestet:** Oberfläche zusammen mit dem echten Backend im Browser, uci-defaults, WLAN,
 Start des Images, alles auf echter Hardware.
 
@@ -25,8 +26,8 @@ Start des Images, alles auf echter Hardware.
 | 1 | `setup` | Einrichtungsassistent (AP, Router; Sicherung einspielen noch gesperrt) | Grundgerüst |
 | 2 | `system` | Admin-Passwort getrennt vom WLAN-Passwort | Grundgerüst |
 | 3 | `system` | Access Point / Router umschaltbar | Grundgerüst |
-| 4 | `radios` | 2,4 / 5 GHz einzeln, Zeitplan | geplant |
-| 5 | `guest` | Gastnetz | geplant |
+| 4 | `radios` | 2,4 / 5 GHz einzeln, Zeitplan | Grundgerüst (manuell; Zeitplan fehlt) |
+| 5 | `guest` | Gastnetz | Grundgerüst (nur Router-Modus, nur IPv4) |
 | 6 | `devices` | Geräteliste: Name, Kategorie, Regel | Grundgerüst (Regel wird nicht durchgesetzt, kein Verlauf) |
 | 7 | `leases` | Feste IP-Zuweisungen (leer) | geplant |
 | 8 | `wireguard` | Fernzugriff | geplant |

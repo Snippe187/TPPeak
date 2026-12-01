@@ -14,7 +14,9 @@ const devices = [
   { mac: '00:00:5e:00:53:02', ip: '192.168.1.11', hostname: '<img src=x onerror=alert(1)>', online: true, alias: '', category: 'none', policy: 'none' },
   { mac: '00:00:5e:00:53:03', ip: '', hostname: '', online: false, alias: 'Beispiel-TV', category: 'tv', policy: 'allow' },
 ];
-const SESSION = 'f'.repeat(32);
+const radios = [{ id: 'radio0', band: '2g', enabled: true }, { id: 'radio1', band: '5g', enabled: true }];
+const guest = { enabled: false, ssid: '', has_key: false };
+const SESSION ='f'.repeat(32);
 
 function rpc([session, object, method, args]) {
   if (object === 'session' && method === 'login') return [0, { ubus_rpc_session: SESSION }];
@@ -27,7 +29,19 @@ function rpc([session, object, method, args]) {
     return [0, d ? { ok: true } : { error: 'invalid' }];
   }
   if (object === 'tppeak' && method === 'setup_apply') { info.configured = true; info.mode = args.mode; return [0, { ok: true }]; }
-  if (object === 'tppeak' && ['set_mode', 'set_admin_password'].includes(method)) return [0, { ok: true }];
+  if (object === 'tppeak' && method === 'set_mode') { info.mode = args.mode; return [0, { ok: true }]; }
+  if (object === 'tppeak' && method === 'set_admin_password') return [0, { ok: true }];
+  if (object === 'tppeak.radios' && method === 'get') return [0, { radios }];
+  if (object === 'tppeak.radios' && method === 'set') {
+    const r = radios.find((x) => x.id === args.radio);
+    if (r) r.enabled = args.enabled;
+    return [0, r ? { ok: true } : { error: 'invalid' }];
+  }
+  if (object === 'tppeak.guest' && method === 'get') return [0, { ...guest, available: info.mode === 'router' }];
+  if (object === 'tppeak.guest' && method === 'set') {
+    Object.assign(guest, { enabled: args.enabled }, args.enabled ? { ssid: args.ssid, has_key: true } : {});
+    return [0, { ok: true }];
+  }
   return [3];
 }
 
