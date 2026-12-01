@@ -16,7 +16,9 @@ const devices = [
 ];
 const radios = [{ id: 'radio0', band: '2g', enabled: true }, { id: 'radio1', band: '5g', enabled: true }];
 const guest = { enabled: false, ssid: '', has_key: false };
-const SESSION ='f'.repeat(32);
+const started = Date.now();
+const counters = { total: 0, busy: 0, rx: 0, tx: 0 };
+const SESSION = 'f'.repeat(32);
 
 function rpc([session, object, method, args]) {
   if (object === 'session' && method === 'login') return [0, { ubus_rpc_session: SESSION }];
@@ -46,6 +48,20 @@ function rpc([session, object, method, args]) {
     return [0, { content: JSON.stringify({ format: 'tppeak-backup', schema: 1, device: 'xiaomi-r4a', version: info.version, created: Math.floor(Date.now() / 1000), mode: info.mode, files: {} }) }];
   }
   if (object === 'tppeak.backup' && method === 'restore') { info.configured = true; return [0, { ok: true }]; }
+  if (object === 'tppeak.status' && method === 'get') {
+    // Erfundene, schwankende Messwerte
+    const s = (Date.now() - started) / 1000;
+    const wave = (period, phase) => (Math.sin(s / period + phase) + 1) / 2;
+    counters.total += 400;
+    counters.busy += Math.round(400 * (0.08 + 0.35 * wave(7, 0) + 0.08 * Math.random()));
+    counters.rx += Math.round(2 * (200000 + 4000000 * wave(11, 1) * Math.random()));
+    counters.tx += Math.round(2 * (30000 + 600000 * wave(5, 2) * Math.random()));
+    return [0, {
+      uptime: 93600 + s, load: ['0.21', '0.18', '0.15'], cpu: { total: counters.total, busy: counters.busy },
+      memory: { total: 128 * 1048576, available: Math.round((62 + 8 * wave(23, 0)) * 1048576) },
+      net: { rx: counters.rx, tx: counters.tx },
+    }];
+  }
   return [3];
 }
 

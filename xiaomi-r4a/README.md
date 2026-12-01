@@ -21,6 +21,13 @@ Datenverkehr); das v1-Image lässt sich bauen
 **Nicht getestet:** Oberfläche zusammen mit dem echten Backend im Browser, uci-defaults, WLAN,
 Start des Images, alles auf echter Hardware.
 
+## Startseite
+Erreichbar über das Logo (und direkt nach der Anmeldung), bewusst ohne Eintrag in der Seitenleiste.
+Live-Diagramme für CPU, Arbeitsspeicher, Download und Upload am WAN-Port, dazu Laufzeit, Systemlast
+und Betriebsart. Abfrage alle 2 Sekunden, nur bei sichtbarer Seite; Verlauf nur im Browser. Solange
+die Seite offen und sichtbar ist, läuft die Anmeldung nicht ab. Am echten Gerät zu prüfen: ob die
+Zähler des WAN-Ports bei Hardware-Offloading stimmen.
+
 ## Funktionen
 | Nr. | Modul | Funktion | Stand |
 |---|---|---|---|

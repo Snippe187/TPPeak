@@ -11,6 +11,7 @@ register('setup', wizard.strings);
 for (const m of modules) register(m.id, m.strings);
 initLang();
 
+// 'overview' (Startseite) steht bewusst nicht in der Seitenleiste: erreichbar nur über das Logo.
 const GROUPS = ['network', 'protect', 'tools', 'tppeak'];
 const app = document.getElementById('app');
 let info = null;
@@ -19,8 +20,9 @@ let cleanup = null;
 
 function header(...extra) {
   return h('header', {},
-    h('img', { src: 'img/logo.svg', alt: '' }),
-    h('span', { class: 'brand' }, 'TPPeak'),
+    h('a', { href: '#/home', class: 'home-link', title: t('home.title') },
+      h('img', { src: 'img/logo.svg', alt: '' }),
+      h('span', { class: 'brand' }, 'TPPeak')),
     // Platz für den Update-Hinweis (Modul "update")
     h('span', { id: 'header-notices' }),
     h('select', {
@@ -84,6 +86,7 @@ async function render() {
   try {
     const done = await current.render(body, { api, info });
     if (run === renderRun) cleanup = typeof done === 'function' ? done : null;
+    else done?.();
   } catch (e) {
     if (run !== renderRun) return;
     if (e.code === 'auth') { api.logout(); render(); return; }

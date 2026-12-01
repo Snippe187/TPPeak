@@ -186,6 +186,21 @@ expect "Gast-WLAN dabei abgeschaltet (Band 1)" "$(uci -q get wireless.guest_radi
 expect "Gast-WLAN dabei abgeschaltet (Band 2)" "$(uci -q get wireless.guest_radio1.disabled)" '1'
 expect "im AP-Modus nicht einschaltbar" "$(rpc tppeak.guest set "$(guest true Gast '')")" 'router_only'
 
+echo "== Startseite"
+keep=$SID; SID=$NONE
+expect "Status ohne Anmeldung gesperrt" "$(rpc tppeak.status get '{}')" '-32002'
+SID=$keep
+rpc tppeak.status get '{}' > /tmp/status.json
+status() { jsonfilter -i /tmp/status.json -e "@.result[1].$1"; }
+positive() { if [ "${2%%.*}" -gt 0 ] 2>/dev/null; then pass "$1"; else fail "$1" "$(cat /tmp/status.json)"; fi; }
+positive "Laufzeit gemeldet" "$(status uptime)"
+positive "CPU-Zähler gemeldet" "$(status cpu.total)"
+positive "Arbeitsspeicher gemeldet" "$(status memory.total)"
+positive "freier Speicher gemeldet" "$(status memory.available)"
+expect "drei Lastwerte" "$(status 'load[*]' | wc -l)" '3'
+# Der Container hat keinen "wan"-Port: dann muss das Feld leer sein statt falscher Werte
+expect "fehlender WAN-Port wird als leer gemeldet" "$(cat /tmp/status.json)" '"net":null'
+
 echo "== Sicherung"
 CONFIGS='system network wireless dhcp firewall tppeak'
 fingerprint() { for c in $CONFIGS; do md5sum "/etc/config/$c"; done; }

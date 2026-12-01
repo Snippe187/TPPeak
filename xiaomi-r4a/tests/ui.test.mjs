@@ -9,6 +9,7 @@ import modules from '../files/www/tppeak/js/modules/registry.js';
 import core from '../files/www/tppeak/js/i18n/core.js';
 import wizard from '../files/www/tppeak/js/setup/wizard.js';
 import { checkSetup } from '../files/www/tppeak/js/core/validate.js';
+import { cpuPercent, memoryPercent, bitRate, niceMax, formatRate, formatDuration } from '../files/www/tppeak/js/core/metrics.js';
 import { inspectBackup } from '../files/www/tppeak/js/core/backupfile.js';
 
 const www = fileURLToPath(new URL('../files/www/tppeak', import.meta.url));
@@ -72,4 +73,17 @@ test('Vorprüfung von Sicherungsdateien', () => {
   for (const bad of [{ device: 'anderes' }, { schema: 2 }, { mode: 'x' }, { format: 'x' }, { files: 'x' }, { pad: 'x'.repeat(50000) }])
     assert.equal(check(bad), null);
   assert.equal(inspectBackup('kein json'), null);
+});
+
+test('Rechenfunktionen der Startseite', () => {
+  assert.equal(cpuPercent({ total: 100, busy: 10 }, { total: 300, busy: 60 }), 25);
+  assert.equal(cpuPercent({ total: 100, busy: 10 }, { total: 100, busy: 10 }), null);
+  assert.equal(memoryPercent({ total: 200, available: 50 }), 75);
+  assert.equal(memoryPercent({ total: 0, available: 0 }), null);
+  assert.equal(bitRate(1000, 3000, 2), 8000);
+  assert.equal(bitRate(3000, 1000, 2), null);
+  assert.deepEqual([0, 1000, 1001, 4200000].map((v) => niceMax(v, 1000)), [1000, 1000, 2000, 5000000]);
+  assert.equal(formatRate(2500000, 'de'), '2,5 Mbit/s');
+  assert.equal(formatRate(0, 'de'), '0 bit/s');
+  assert.equal(formatDuration(90061), '1 d 1 h 1 min');
 });

@@ -1,4 +1,5 @@
 // Baukasten: neues Modul = Ordner mit index.js anlegen und hier eintragen.
+import home from './home/index.js';
 import devices from './devices/index.js';
 import radios from './radios/index.js';
 import guest from './guest/index.js';
@@ -18,5 +19,5 @@ import update from './update/index.js';
 import system from './system/index.js';
 
 export default [
-  devices, radios, guest, leases, netmap, mesh, qos, security, adblock, parental, wireguard, schedules, speedtest, backup, peers, update, system,
+  home, devices, radios, guest, leases, netmap, mesh, qos, security, adblock, parental, wireguard, schedules, speedtest, backup, peers, update, system,
 ];

@@ -5,7 +5,7 @@
 	},
 	"tppeak": {
 		"description": "TPPeak Verwaltung",
-		"read": { "ubus": { "tppeak": [ "info" ], "tppeak.devices": [ "list" ], "tppeak.radios": [ "get" ], "tppeak.guest": [ "get" ] } },
+		"read": { "ubus": { "tppeak": [ "info" ], "tppeak.devices": [ "list" ], "tppeak.radios": [ "get" ], "tppeak.guest": [ "get" ], "tppeak.status": [ "get" ] } },
 		"write": { "ubus": { "tppeak": [ "setup_apply", "set_mode", "set_admin_password" ], "tppeak.devices": [ "set" ], "tppeak.radios": [ "set" ], "tppeak.guest": [ "set" ], "tppeak.backup": [ "create", "restore" ] } }
 	}
 }
