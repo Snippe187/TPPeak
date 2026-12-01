@@ -12,6 +12,7 @@ import { checkSetup } from '../files/www/tppeak/js/core/validate.js';
 import { cpuPercent, memoryPercent, bitRate, niceMax, formatRate, formatDuration } from '../files/www/tppeak/js/core/metrics.js';
 import { timeline } from '../files/www/tppeak/js/core/presence.js';
 import { encodeWindow, decodeWindow } from '../files/www/tppeak/js/core/schedule.js';
+import { validIpv4, validMac } from '../files/www/tppeak/js/core/validate.js';
 import { inspectBackup } from '../files/www/tppeak/js/core/backupfile.js';
 
 const www = fileURLToPath(new URL('../files/www/tppeak', import.meta.url));
@@ -107,4 +108,11 @@ test('Zeitfenster-Schreibweise', () => {
   for (const bad of [{ days: [], from: '01:00', to: '02:00' }, { days: [1], from: '01:00', to: '01:00' }, { days: [8], from: '01:00', to: '02:00' }, { days: [1], from: '24:00', to: '02:00' }, { days: [1], from: '', to: '02:00' }])
     assert.equal(encodeWindow(bad), null);
   assert.equal(decodeWindow('x'), null);
+});
+
+test('IP- und MAC-Prüfung', () => {
+  for (const ok of ['192.168.1.10', '10.0.0.1', '0.0.0.0', '255.255.255.255']) assert.ok(validIpv4(ok), ok);
+  for (const bad of ['', '1.2.3', '1.2.3.4.5', '256.1.1.1', '01.2.3.4', '1.2.3.04', ' 1.2.3.4', '1.2.3.4 ', 'a.b.c.d']) assert.ok(!validIpv4(bad), bad);
+  assert.ok(validMac('00:00:5e:00:53:01'));
+  assert.ok(!validMac('00:00:5E:00:53:01') && !validMac('00:00:5e:00:53'));
 });

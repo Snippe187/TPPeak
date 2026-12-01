@@ -66,3 +66,10 @@ und verdichtete Verläufe in den Flash.
 - Zeitzone: feste Auswahl auf der Seite „WLAN-Bänder“ (OpenWrt-Standard ist UTC). Der
   Einrichtungsassistent setzt sie noch nicht.
 - Am Gerät zu prüfen: NTP-Hotplug-Ereignis, cron, `wifi reload`, Sommerzeitwechsel.
+
+## Feste IP-Adressen
+`config host 'tppeak_lease_<mac>'` in `/etc/config/dhcp` (nur diese Einträge verwaltet TPPeak, fremde
+bleiben unberührt und unsichtbar). Nur im Router-Modus. Geprüft werden Adressformat, Zugehörigkeit zum
+LAN-Netz, Netz-, Rundruf- und Geräteadresse sowie Doppelvergabe. Die Liste ist ab Werk leer. Die Adresse
+wird bei der nächsten Erneuerung der Verbindung des Geräts wirksam. Ob das Gerät sie bekommt, solange es
+verbunden ist, hängt vom Gerät ab.

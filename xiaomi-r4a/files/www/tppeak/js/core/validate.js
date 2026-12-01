@@ -7,6 +7,12 @@ export const validWifiKey = (s) => /^[\x20-\x7e]{8,63}$/.test(s);
 export const validAdminPassword = (s) => noControl(s) && s.length >= 10 && s.length <= 128;
 export const validHostname = (s) => /^[A-Za-z0-9]([A-Za-z0-9-]{0,30}[A-Za-z0-9])?$/.test(s);
 
+export const validMac = (s) => /^([0-9a-f]{2}:){5}[0-9a-f]{2}$/.test(s);
+export function validIpv4(s) {
+  const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(s);
+  return !!m && m.slice(1).every((p) => (p === '0' || !p.startsWith('0')) && Number(p) <= 255);
+}
+
 /** Gibt den i18n-Schlüssel des ersten Fehlers zurück oder null. */
 export function checkSetup(c) {
   if (!['router', 'ap'].includes(c.mode)) return 'setup.err_mode';

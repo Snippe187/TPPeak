@@ -15,6 +15,7 @@ const devices = [
   { mac: '00:00:5e:00:53:03', ip: '', hostname: '', online: false, alias: 'Beispiel-TV', category: 'tv', policy: 'allow' },
 ];
 let allowOnly = false;
+const leases = [];
 const radios = ['2g', '5g'].map((band, i) => ({ id: `radio${i}`, band, enabled: true, schedule: { enabled: false, windows: [], holding: false } }));
 let zone = 'Europe/Berlin';
 const guest = { enabled: false, ssid: '', has_key: false };
@@ -84,6 +85,21 @@ function rpc([session, object, method, args]) {
       memory: { total: 128 * 1048576, available: Math.round((62 + 8 * wave(23, 0)) * 1048576) },
       net: { rx: counters.rx, tx: counters.tx },
     }];
+  }
+  if (object === 'tppeak.leases' && method === 'list') {
+    return [0, { mode: info.mode, router: '192.168.1.1', netmask: '255.255.255.0', leases }];
+  }
+  if (object === 'tppeak.leases' && method === 'set') {
+    if (!/^192\.168\.1\.\d+$/.test(args.ip)) return [0, { error: 'ip_outside' }];
+    if (leases.some((l) => l.ip === args.ip && l.mac !== args.mac)) return [0, { error: 'ip_taken' }];
+    const known = leases.find((l) => l.mac === args.mac);
+    if (known) Object.assign(known, { ip: args.ip, name: args.name }); else leases.push({ mac: args.mac, ip: args.ip, name: args.name });
+    return [0, { ok: true }];
+  }
+  if (object === 'tppeak.leases' && method === 'delete') {
+    const i = leases.findIndex((l) => l.mac === args.mac);
+    if (i >= 0) leases.splice(i, 1);
+    return [0, { ok: true }];
   }
   return [3];
 }

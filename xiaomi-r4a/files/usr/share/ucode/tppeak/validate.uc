@@ -16,3 +16,25 @@ export function mac(v) { return text(v, 17, 17) && !!match(v, /^([0-9a-f]{2}:){5
 export function alias(v) { return text(v, 0, 48); };
 export function category(v) { return v in [ 'none', 'computer', 'phone', 'tv', 'console', 'iot', 'network', 'other' ]; };
 export function policy(v) { return v in [ 'none', 'allow', 'block' ]; };
+
+// IPv4 als Zahl (0 bis 4294967295) oder null. Keine führenden Nullen, keine Leerzeichen.
+export function ipv4(v) {
+	if (type(v) != 'string' || length(v) > 15)
+		return null;
+	let m = match(v, /^([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})$/);
+	if (!m)
+		return null;
+	let result = 0;
+	for (let i = 1; i <= 4; i++) {
+		if (length(m[i]) > 1 && substr(m[i], 0, 1) == '0')
+			return null;
+		let part = int(m[i], 10);
+		if (part > 255)
+			return null;
+		result = result * 256 + part;
+	}
+	return result;
+};
+
+// Gerätename im DHCP-Eintrag: leer oder ein gültiger Hostname
+export function lease_name(v) { return v == '' || hostname(v); };

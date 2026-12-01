@@ -299,6 +299,41 @@ expect "Verlauf: ungültige MAC abgelehnt" "$(rpc tppeak.devices history '{"mac"
 ucode -e 'import * as history from "tppeak.history"; let d = [ { mac: "00:00:5e:00:53:09", online: true } ]; history.record(d, 1000); history.record(d, 1300); history.record(d, 5000); printf("%J", history.load()["00:00:5e:00:53:09"].periods);' > /tmp/periods
 expect "nahe Erfassungen werden ein Zeitraum, späte ein neuer" "$(cat /tmp/periods | tr -d ' \n')" '[[1000,1300],[5000,5000]]'
 
+echo "== Feste IP-Adressen"
+lease() { printf '{"mac":"%s","ip":"%s","name":"%s"}\n' "$1" "$2" "$3"; }
+L1='00:00:5e:00:53:21'; L2='00:00:5e:00:53:22'
+expect "im AP-Modus nicht verfügbar" "$(rpc tppeak.leases set "$(lease $L1 192.168.1.50 test)")" 'router_only'
+expect "Liste im AP-Modus meldet den Modus" "$(rpc tppeak.leases list '{}')" '"mode":"ap"'
+rpc tppeak set_mode '{"mode":"router"}' >/dev/null
+expect "Liste startet leer" "$(rpc tppeak.leases list '{}')" '"leases":[]'
+expect "Zuweisung anlegen" "$(rpc tppeak.leases set "$(lease $L1 192.168.1.50 drucker)")" '"ok":true'
+expect "als DHCP-Host gespeichert" "$(uci -q get dhcp.tppeak_lease_00005e005321.ip)" '192.168.1.50'
+expect "Name gespeichert" "$(uci -q get dhcp.tppeak_lease_00005e005321.name)" 'drucker'
+expect "Liste zeigt die Zuweisung" "$(rpc tppeak.leases list '{}')" '"ip":"192.168.1.50"'
+expect "Adresse doppelt abgelehnt" "$(rpc tppeak.leases set "$(lease $L2 192.168.1.50 zweiter)")" 'ip_taken'
+expect "Adresse außerhalb abgelehnt" "$(rpc tppeak.leases set "$(lease $L2 192.168.7.5 x)")" 'ip_outside'
+expect "Adresse des Geräts abgelehnt" "$(rpc tppeak.leases set "$(lease $L2 192.168.1.1 x)")" 'ip_reserved'
+expect "Netzadresse abgelehnt" "$(rpc tppeak.leases set "$(lease $L2 192.168.1.0 x)")" 'ip_reserved'
+expect "Rundrufadresse abgelehnt" "$(rpc tppeak.leases set "$(lease $L2 192.168.1.255 x)")" 'ip_reserved'
+expect "ungültige Adresse abgelehnt" "$(rpc tppeak.leases set "$(lease $L2 192.168.01.5 x)")" 'invalid'
+expect "ungültige MAC abgelehnt" "$(rpc tppeak.leases set "$(lease zz 192.168.1.60 x)")" 'invalid'
+expect "ungültiger Name abgelehnt" "$(rpc tppeak.leases set "$(lease $L2 192.168.1.60 'a b')")" 'invalid'
+expect "bis hier nur eine Zuweisung" "$(uci show dhcp | grep -c '=host')" '1'
+expect "Zuweisung ändern" "$(rpc tppeak.leases set "$(lease $L1 192.168.1.51 drucker)")" '"ok":true'
+expect "Änderung gespeichert (kein zweiter Eintrag)" "$(uci -q get dhcp.tppeak_lease_00005e005321.ip; uci show dhcp | grep -c '=host')" '1'
+expect "zweite Zuweisung ohne Name" "$(rpc tppeak.leases set "$(lease $L2 192.168.1.60 '')")" '"ok":true'
+expect "Zuweisung löschen" "$(rpc tppeak.leases delete "{\"mac\":\"$L1\"}")" '"ok":true'
+expect "gelöscht" "$(uci -q get dhcp.tppeak_lease_00005e005321 || echo weg)" 'weg'
+expect "andere bleibt" "$(uci -q get dhcp.tppeak_lease_00005e005322.ip)" '192.168.1.60'
+rpc tppeak.leases delete "{\"mac\":\"$L2\"}" >/dev/null
+expect "Liste wieder leer" "$(rpc tppeak.leases list '{}')" '"leases":[]'
+rpc tppeak set_mode '{"mode":"ap"}' >/dev/null
+cat > /tmp/ip-test.uc <<'EOF'
+import * as v from 'tppeak.validate';
+printf("%J", [ v.ipv4('192.168.1.10'), v.ipv4('0.0.0.0'), v.ipv4('255.255.255.255'), v.ipv4('256.1.1.1'), v.ipv4('01.2.3.4'), v.ipv4('1.2.3'), v.ipv4('1.2.3.4\n'), v.ipv4(5) ]);
+EOF
+expect "IP-Prüfung inklusive Grenzfälle" "$(ucode /tmp/ip-test.uc | tr -d ' ')" '[3232235786,0,4294967295,null,null,null,null,null]'
+
 echo "== Startseite"
 keep=$SID; SID=$NONE
 expect "Status ohne Anmeldung gesperrt" "$(rpc tppeak.status get '{}')" '-32002'
