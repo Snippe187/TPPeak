@@ -17,6 +17,12 @@ expect() { case "$2" in *"$3"*) pass "$1" ;; *) fail "$1" "$2" ;; esac; }
 echo "== Pakete installieren"
 mkdir -p /var/lock /var/run/ubus /tmp
 packages=$(grep -v '^#' /src/build/packages.txt | tr '\n' ' ')
+echo "Kernel des Docker-Hosts: $(uname -r)"
+# Auf einem Synology-Host scheiterte HTTPS im Container mit "Critical entropy source failure".
+# Deshalb hier HTTP. apk prüft weiterhin die Signaturen (nie --allow-untrusted verwenden).
+for list in /etc/apk/repositories /etc/apk/repositories.d/*.list; do
+	[ -f "$list" ] && sed -i 's#https://#http://#g' "$list"
+done
 apk update && apk add $packages || { echo "FEHL  Paketinstallation"; echo "ERGEBNIS: abgebrochen"; exit 1; }
 
 echo "== TPPeak-Dateien und Beispielkonfiguration"
