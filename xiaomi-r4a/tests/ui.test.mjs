@@ -227,3 +227,23 @@ test('Zeitzonen: Oberfläche und Backend haben dieselbe Liste', () => {
   assert.equal(checkSetup({ mode: 'ap', hostname: 'tppeak', country: 'DE', zone: 'Mars/Base', ssid: 'x', wifi_key: 'abcdefgh', admin_password: 'abcdefghij1' }), 'setup.err_zone');
   assert.equal(checkSetup({ mode: 'ap', hostname: 'tppeak', country: 'DE', zone: 'UTC', ssid: 'x', wifi_key: 'abcdefgh', admin_password: 'abcdefghij1' }), null);
 });
+
+test('Handy: Web-App-Manifest, Symbole und Kopfzeile', () => {
+  const html = readFileSync(fileURLToPath(new URL('../files/www/tppeak/index.html', import.meta.url)), 'utf8');
+  for (const needle of ['rel="manifest" href="manifest.json"', 'rel="apple-touch-icon"', 'name="theme-color"', 'name="viewport"'])
+    assert.ok(html.includes(needle), needle);
+  const base = new URL('../files/www/tppeak/', import.meta.url);
+  const manifest = JSON.parse(readFileSync(fileURLToPath(new URL('manifest.json', base))));
+  assert.equal(manifest.display, 'standalone');
+  assert.ok(manifest.start_url && manifest.scope && manifest.short_name);
+  assert.ok(manifest.icons.length >= 2);
+  for (const icon of manifest.icons) {
+    const png = readFileSync(fileURLToPath(new URL(icon.src, base)));
+    assert.equal(png.subarray(1, 4).toString(), 'PNG', icon.src);
+    const [w, h] = icon.sizes.split('x').map(Number);
+    assert.equal(png.readUInt32BE(16), w, `${icon.src} Breite`);
+    assert.equal(png.readUInt32BE(20), h, `${icon.src} Höhe`);
+  }
+  const touch = readFileSync(fileURLToPath(new URL('img/apple-touch-icon.png', base)));
+  assert.equal(touch.readUInt32BE(16), 180);
+});

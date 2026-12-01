@@ -240,3 +240,14 @@ für `lan -> wan`, erkannt **nur über Protokoll und Zielport** (Listen in `qos.
 nutzen wechselnde oder verschlüsselte Ports und werden nicht erfasst; Verkehr beim Herunterladen lässt sich nicht je Anwendung
 priorisieren. Reihenfolge der Regeln: erst Profile, dann Geräte-Vorrang (die spätere Markierung gewinnt, ein Geräte-Vorrang gilt also
 vor allen Profilen). Die Portlisten sind aus allgemeinem Wissen zusammengestellt und nicht gegen die Hersteller geprüft.
+
+## Handy-Nutzung (Web-App, keine native App)
+Die Weboberfläche ist als Web-App vorbereitet: `manifest.json` (Name, `display: standalone`, Farben, Symbole 192 und 512 Pixel),
+`apple-touch-icon` (180 Pixel) und `theme-color` in `index.html`. Im Handy-Browser lässt sie sich über „Zum Startbildschirm
+hinzufügen“ wie eine App starten (ohne Adressleiste). Das Layout ist für schmale Bildschirme angepasst; ein Lauf durch alle Seiten bei
+375 Pixel Breite zeigte kein seitliches Überlaufen (lange Adressen brechen um).
+
+Grenzen: Das Gerät läuft im Heimnetz über **HTTP**. Deshalb gibt es **keinen Service Worker** (braucht HTTPS), also kein Offline-Betrieb und
+keine Push-Nachrichten, und manche Browser bieten die Installation nicht von sich aus an (das Hinzufügen zum Startbildschirm geht
+trotzdem). Eine native Android- oder iOS-App ist damit **nicht** gebaut; sie wäre ein eigenes Vorhaben. Die Symbole sind aus dem Logo
+gerendert; die Größe der Oberfläche liegt bei etwa 293 KiB von 300 KiB Budget (siehe Test), neue Bilder oder Module brauchen Platz.

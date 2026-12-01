@@ -158,3 +158,5 @@ label.day input{min-height:0;accent-color:var(--orange)}
 .big{font-size:1.6rem}
 /* System: Protokoll */
 .log{max-height:320px;overflow:auto;white-space:pre-wrap;word-break:break-all;font-size:.8rem;padding:8px;border-radius:8px;background:rgba(0,0,0,.35)}
+/* Lange Adressen und Namen umbrechen, statt die Seite zu verbreitern (Handy) */
+main p,main td,main li,.hint{overflow-wrap:anywhere}
