@@ -23,7 +23,7 @@ Regeln: DOM nur über `h()`, jeder Text in DE und EN, keine externen Ressourcen.
 | 3 | — | `devices`, `netmap` und `security` gebaut; gemeinsame Erkennung in `tppeak.devicescan` |
 | 4 | `schedules` (Übersicht) | `parental` gebaut; Whitelist/Blacklist-Durchsetzung steht in `devices` |
 | 5 | — | `leases`, `qos`, `adblock` und `wireguard` sind gebaut |
-| 6 | `peers`, `speedtest` | `peers` braucht ein zweites TPPeak-Gerät zum Testen; `mesh` ist vorbereitet |
+| 6 | `peers` | `speedtest` gebaut; `peers` braucht ein zweites TPPeak-Gerät zum Testen; `mesh` ist vorbereitet |
 
 ## Entwurfsnotizen
 - **update:** `xiaomi-r4a/update.json` im Repo (Geräte-ID, Revision, Version, Image-URL, SHA-256,

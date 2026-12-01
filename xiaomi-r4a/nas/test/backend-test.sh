@@ -199,6 +199,35 @@ EOF
 expect "Zeitplan schaltet nur selbst Abgeschaltetes wieder ein" "$(ucode /tmp/step-test.uc | tr -d ' ')" '[["1","1"],["0","0"],["1","0"]]'
 expect "Plan abschalten" "$(rpc tppeak.radios set_schedule "$(sched radio1 false '')")" '"ok":true'
 
+echo "== Speedtest"
+keep=$SID; SID=$NONE
+expect "Speedtest ohne Anmeldung gesperrt" "$(rpc tppeak.speedtest get '{}')" '-32002'
+expect "Speedtest starten ohne Anmeldung gesperrt" "$(rpc tppeak.speedtest start '{}')" '-32002'
+SID=$keep
+expect "Speedtest: anfangs ohne Ergebnisse" "$(rpc tppeak.speedtest get '{}' | tr -d '[:space:]')" '"results":[]'
+expect "Speedtest: feste Gegenstelle" "$(rpc tppeak.speedtest get '{}')" '"server":"speed.cloudflare.com"'
+expect "uclient-fetch kann Dateien senden" "$(uclient-fetch --help 2>&1)" 'post-file'
+expect "ping steht zur Verfügung" "$(ping -c 1 -W 1 127.0.0.1 2>&1)" 'min/avg/max'
+cat > /tmp/speedtest-test.uc <<'EOS'
+import * as st from 'tppeak.speedtest';
+let c = clock(true);
+let out = [
+	st.parse_ping('5 packets transmitted, round-trip min/avg/max = 10.2/12.34/15.9 ms'),
+	st.parse_ping('nichts'),
+	st.rate(12500000, 1), st.rate(1000, 0), st.rate(null, 1),
+	st.pick_size(2000000, 1, 8, 100000000), st.pick_size(2000000, 0.001, 8, 100000000), st.pick_size(2000000, 100, 8, 100000000),
+	length(st.history_add([1,2,3,4,5,6,7,8,9,10], 11)), st.history_add([1,2,3,4,5,6,7,8,9,10], 11)[0],
+	type(c) == 'array' && length(c) == 2
+];
+print(sprintf('%J', out));
+EOS
+expect "Speedtest-Rechnung stimmt (Ping, Rate, Größe, Verlauf, Uhr)" "$(ucode /tmp/speedtest-test.uc | tr -d '[:space:]')" '[12.3,null,100000,null,null,16000000,100000000,2000000,10,2,true]'
+expect "Speedtest startet" "$(rpc tppeak.speedtest start '{}')" '"ok":true'
+i=0; sleep 1; while [ -e /tmp/tppeak/speedtest.running ] && [ "$i" -lt 120 ]; do sleep 1; i=$((i + 1)); done
+expect "Speedtest endet und trägt ein Ergebnis ein" "$(rpc tppeak.speedtest get '{}' | tr -d '[:space:]')" '"results":[{"time":'
+expect "Speedtest läuft danach nicht mehr" "$(rpc tppeak.speedtest get '{}' | tr -d '[:space:]')" '"running":false'
+expect "Upload-Datei aufgeräumt" "$(ls /tmp/tppeak/speedtest.upload 2>&1)" 'No such file'
+
 echo "== Gastnetz"
 guest() { printf '{"enabled":%s,"ssid":"%s","key":"%s"}\n' "$1" "$2" "$3"; }
 GKEY='container-test-gast'

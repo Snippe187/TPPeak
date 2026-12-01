@@ -152,3 +152,7 @@ label.day input{min-height:0;accent-color:var(--orange)}
 .devices textarea{width:100%;font-family:ui-monospace,Consolas,monospace;font-size:.85rem}
 /* QR-Code */
 .qr svg{display:block;max-width:100%;height:auto;border-radius:8px;margin:8px 0}
+/* Speedtest */
+.stats{display:flex;flex-wrap:wrap;gap:24px;margin:12px 0}
+.stats>div{display:flex;flex-direction:column}
+.big{font-size:1.6rem}

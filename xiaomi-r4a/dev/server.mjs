@@ -22,6 +22,7 @@ const devices = [
 let allowOnly = false;
 const wg = { enabled: false, port: 51820, endpoint: '', mgmt: false, peers: [] };
 const parental = { profiles: [] };
+const speedtest = { results: [], finish: 0 };
 const CATEGORIES = { social: ['facebook.com', 'instagram.com', 'tiktok.com', 'snapchat.com'], video: ['youtube.com', 'netflix.com', 'twitch.tv'], games: ['steampowered.com', 'roblox.com'], chat: ['discord.com', 'whatsapp.com'] };
 const adblock = { enabled: false, sources: [], own: [], allow: [], count: 0, updated: 0, error: null, running: false };
 const security = { enabled: false, threshold: 5, known: ['00:00:5e:00:53:01', '00:00:5e:00:53:03'] };
@@ -63,6 +64,19 @@ function rpc([session, object, method, args]) {
   if (object === 'tppeak.radios' && method === 'get') {
     const time = new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
     return [0, { radios, time, time_synced: true, zone, zones: ['Europe/Berlin', 'Europe/London', 'Europe/Athens', 'UTC'] }];
+  }
+  if (object === 'tppeak.speedtest' && method === 'get') {
+    if (speedtest.finish && Date.now() >= speedtest.finish) {
+      speedtest.results.push({ time: Math.floor(Date.now() / 1000), down: 94000 + Math.floor(Math.random() * 6000), up: 18000 + Math.floor(Math.random() * 2000), latency: 11.4, error: null });
+      speedtest.results = speedtest.results.slice(-10);
+      speedtest.finish = 0;
+    }
+    return [0, { running: speedtest.finish > 0, results: speedtest.results, server: 'speed.cloudflare.com', max_history: 10, max_down_mb: 100, max_up_mb: 20 }];
+  }
+  if (object === 'tppeak.speedtest' && method === 'start') {
+    if (speedtest.finish > 0) return [0, { error: 'busy' }];
+    speedtest.finish = Date.now() + 6000;
+    return [0, { ok: true }];
   }
   if (object === 'tppeak.schedules' && method === 'get') {
     const time = new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
