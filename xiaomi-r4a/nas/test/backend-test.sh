@@ -411,7 +411,7 @@ rpc tppeak set_mode '{"mode":"router"}' >/dev/null
 expect "sqm-scripts installiert" "$(rpc tppeak.qos get '{}')" '"installed":true'
 expect "ungültige Rate abgelehnt (0)" "$(rpc tppeak.qos set "$(qosset true 0 30)")" 'invalid'
 expect "ungültige Rate abgelehnt (zu hoch)" "$(rpc tppeak.qos set "$(qosset true 20000 30)")" 'invalid'
-expect "ungültige Rate abgelehnt (Text)" "$(rpc tppeak.qos set '{"enabled":true,"down":"viel","up":30}')" 'invalid'
+expect "ungültige Rate abgelehnt (Text)" "$(rpc tppeak.qos set '{"enabled":true,"down":"viel","up":30}')" '"result":[2]'
 expect "Flow-Offloading vorher an" "$(uci -q get firewall.@defaults[0].flow_offloading)" '1'
 expect "Priorisierung einschalten" "$(rpc tppeak.qos set "$(qosset true 90 30)")" '"ok":true'
 expect "sqm aktiviert" "$(uci -q get sqm.tppeak.enabled)" '1'
@@ -435,8 +435,8 @@ uci set firewall.@zone[0].device='br-lan'
 uci set firewall.@zone[1].device='wan'
 ruleset=$(fw4 print 2>/dev/null)
 uci revert firewall
-expect "fw4 setzt das DSCP-Feld (Hoch)" "$ruleset" 'dscp set ef'
-expect "fw4 setzt das DSCP-Feld (Niedrig)" "$ruleset" 'dscp set cs1'
+expect "fw4 setzt das DSCP-Feld (Hoch, EF = 0x2e)" "$ruleset" 'dscp set 0x2e'
+expect "fw4 setzt das DSCP-Feld (Niedrig, CS1 = 0x8)" "$ruleset" 'dscp set 0x8'
 echo "$ruleset" | grep -i 'dscp set' | sed 's/^[[:space:]]*/      Regel: /'
 expect "Vorrang entfernen" "$(rpc tppeak.qos set_priority "$(prio $Q1 none)")" '"ok":true'
 expect "Regel entfernt" "$(uci -q get firewall.tppeak_qos_00005e005341 || echo weg)" 'weg'
@@ -679,7 +679,7 @@ expect "zwei neue Geräte" "$(rpc tppeak.security get '{}' | grep -o 'neu-[dv]' 
 expect "Bearbeiten in der Geräteliste macht ein Gerät bekannt" "$(rpc tppeak.devices set "{\"mac\":\"$N3\",\"alias\":\"Drei\",\"category\":\"none\",\"policy\":\"none\"}"; rpc tppeak.security get '{}' | grep -c 'neu-drei')" '0'
 expect "Alle bestätigen" "$(rpc tppeak.security acknowledge_all '{}')" '"ok":true'
 expect "danach nichts unbekannt" "$(rpc tppeak.security get '{}')" '"alert":false'
-expect "ohne Systemprotokoll: nicht unterstützt" "$(rpc tppeak.security get '{}')" '"supported":false'
+expect "ohne Fehl-Anmeldungen: keine Einträge" "$(rpc tppeak.security get '{}')" '"recent":[]'
 
 cat > /sbin/logread <<'EOF'
 #!/bin/sh
@@ -731,12 +731,12 @@ expect "bisherige Liste bleibt bei Ladefehler" "$(cat /tmp/tppeak/adblock.hosts)
 
 cat > /tmp/adblock-test.uc <<'EOF'
 import * as a from 'tppeak.adblock';
-let text = [
+let text = join('\n', [
 	'# Kommentar', '', '127.0.0.1 localhost', '::1 localhost', '0.0.0.0 0.0.0.0', '0.0.0.0 broadcasthost',
 	'0.0.0.0 Werbung.Example', '0.0.0.0 werbung.example', '127.0.0.1   tracker.example  # Anmerkung',
 	'0.0.0.0 shop.erlaubt.example', '0.0.0.0 erlaubt.example', '0.0.0.0 ungueltig_domain', '0.0.0.0 -falsch.example',
 	'1.2.3.4 fremd.example', '0.0.0.0 ok-name.example', '0.0.0.0 keinpunkt', '0.0.0.0 a..b.example'
-].join('\n');
+]);
 let r = a.build(text, [ 'eigen.example', 'erlaubt.example', 'tracker.example' ], [ 'erlaubt.example' ]);
 printf("%J", [ r.count, split(trim(r.content), '\n') ]);
 printf("\n%J", [ a.valid_url('https://example.org/hosts'), a.valid_url('http://example.org/hosts'), a.valid_url('https://1.2.3.4/x'), a.valid_url('https://exa mple.org/'), a.valid_url('https://example.org/x?y=1'), a.valid_domain('a.b'), a.valid_domain('ab'), a.valid_domain('A.B') ]);

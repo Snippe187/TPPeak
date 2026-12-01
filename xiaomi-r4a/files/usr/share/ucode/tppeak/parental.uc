@@ -87,14 +87,14 @@ export function uniq(list) {
 export function check_profile(a) {
 	if (type(a.name) != 'string' || !v.alias(a.name) || length(a.name) < 1 || length(a.name) > 32 || type(a.enabled) != 'bool' ||
 	    type(a.macs) != 'array' || length(a.macs) > MAX_MACS || length(filter(a.macs, (m) => !v.mac(m))) ||
-	    !(a.adult == '' || a.adult in ADULT) ||
+	    !(a.adult == null || a.adult == '' || a.adult in ADULT) ||
 	    type(a.categories) != 'array' || length(filter(a.categories, (c) => !(c in CATEGORIES))) ||
 	    type(a.pause) != 'array' || length(a.pause) > MAX_WINDOWS || length(filter(a.pause, (w) => !timewindow.parse(w))))
 		return null;
 	let domains = adblock.clean_names(a.domains);
 	if (!domains || length(domains) > MAX_DOMAINS)
 		return null;
-	return { name: a.name, enabled: a.enabled, adult: a.adult, macs: uniq(a.macs), categories: uniq(a.categories), domains, pause: a.pause };
+	return { name: a.name, enabled: a.enabled, adult: a.adult ?? '', macs: uniq(a.macs), categories: uniq(a.categories), domains, pause: a.pause };
 };
 
 function section(uci, config, name, type, values) {
