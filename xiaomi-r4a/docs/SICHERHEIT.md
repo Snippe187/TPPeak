@@ -104,3 +104,16 @@ NAT NUR für dieses Subnetz Richtung LAN, Gäste dürfen nicht in private Netze.
   dem mDNS-Text. Es werden keine Anmeldedaten gesendet.
 - Der Link „Oberfläche öffnen“ wird nur aus der geprüften Adresse gebaut (`http://<ip>/`), nie aus mitgeschickten Adressen.
 - Ein Gerät im Netz kann sich als TPPeak ausgeben; es erscheint dann nur in der Liste, mehr passiert nicht.
+
+## Updates (nur Hinweis)
+- Das Gerät lädt höchstens `update.json` aus diesem Repo (`raw.githubusercontent.com/Snippe187/TPPeak/main/xiaomi-r4a/update.json`,
+  feste Adresse, HTTPS mit Zertifikatsprüfung von `uclient-fetch`, 15 s Zeitgrenze, höchstens 4 KiB). Es geht nur die Anfrage
+  mit der Adresse des Anschlusses an GitHub, keine Daten des Geräts.
+- **Standardmäßig aus:** Das Gerät prüft nur, wenn der Schalter „Täglich automatisch prüfen“ an ist (cron 04:45, außerdem
+  einmal nach dem Start) oder wenn jemand angemeldet auf „Jetzt prüfen“ klickt.
+- Die Datei wird streng geprüft (Schema, Geräte-ID `xiaomi-r4a`, Version `x.y.z`, Datum, Hinweistext ohne Steuerzeichen, höchstens
+  300 Zeichen). Der Link muss mit `https://github.com/Snippe187/TPPeak` beginnen, sonst wird die Datei verworfen; die Oberfläche
+  prüft ihn nochmals, bevor sie ihn anzeigt.
+- **Es wird nichts installiert.** Eine Installation bräuchte eine Signaturprüfung mit einem Schlüssel außerhalb des Repos
+  und veröffentlichte, geprüfte Images; beides gibt es noch nicht. Ein übernommenes Repo könnte mit dieser Datei höchstens einen
+  falschen Hinweis auslösen, der auf das Repo selbst zeigt.

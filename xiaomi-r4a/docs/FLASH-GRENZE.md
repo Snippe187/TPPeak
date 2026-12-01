@@ -22,7 +22,7 @@ auch das beschreibbare Overlay.
 | backup (SMB, Verschlüsselung) | `kmod-fs-cifs` (281 KB), `cifsmount` (13 KB) samt kleinen Abhängigkeiten, `openssl-util` (mit `libopenssl3`, 1,75 MB) | im Image vorgesehen; Größen aus dem Paketarchiv, Image noch nicht gebaut und gemessen (erwartet: etwa 2,5 MB mehr) |
 | speedtest | kein Paket (`uclient-fetch`, `ping`, ucode) | keine zusätzliche Imagegröße |
 | peers | `umdns` (19 KB) | im Image vorgesehen, Gesamtgröße noch nicht gemessen |
-| update | `uclient-fetch`, `ca-bundle`, `libustream-*` | teils schon im Standardumfang |
+| update | `uclient-fetch`, `ca-bundle`, `libustream-*` | im Standardumfang des Images (auch der Werbeblocker nutzt sie); keine zusätzliche Größe erwartet |
 
 ## Messwerte
 | Datum | Stand | Sysupgrade-Image (v1) | Grenze |

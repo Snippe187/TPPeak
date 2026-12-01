@@ -19,8 +19,8 @@ const app = document.getElementById('app');
 let info = null;
 let renderRun = 0;
 let cleanup = null;
-// Hinweise in der Kopfzeile (Sicherheit; später auch Updates). Werte bleiben zwischen den Seiten erhalten.
-const notices = { security: null };
+// Hinweise in der Kopfzeile (Sicherheit, Updates). Werte bleiben zwischen den Seiten erhalten.
+const notices = { security: null, update: null };
 
 function noticeLinks() {
   const links = [];
@@ -30,6 +30,10 @@ function noticeLinks() {
     if (unknown) parts.push(t('security.notice_unknown', { n: unknown }));
     if (failed) parts.push(t('security.notice_failed', { n: failed }));
     links.push(h('a', { class: 'notice', href: '#/security', title: parts.join(' · ') }, parts.join(' · ')));
+  }
+  if (notices.update) {
+    const text = t('update.notice', { version: notices.update });
+    links.push(h('a', { class: 'notice', href: '#/update', title: text }, text));
   }
   return links;
 }
@@ -42,9 +46,14 @@ async function pollNotices() {
       ? { unknown: s.unknown.length, failed: s.failed.supported && s.failed.count >= s.threshold ? s.failed.count : 0 }
       : null;
   } catch (e) {
-    if (e.code === 'auth') notices.security = null;
+    if (e.code === 'auth') notices.security = notices.update = null;
     return;
   }
+  // Nur das Ergebnis der letzten Prüfung lesen; die Anfrage ins Netz stellt das Gerät selbst (cron, nur wenn eingeschaltet)
+  try {
+    const u = await api.call('tppeak.update', 'get');
+    notices.update = u.state === 'available' ? u.latest : null;
+  } catch { /* Hinweis bleibt, wie er war */ }
   document.getElementById('header-notices')?.replaceChildren(...noticeLinks());
 }
 

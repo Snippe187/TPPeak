@@ -211,3 +211,11 @@ Schalter `tppeak.peers.announce`). Suche: `/usr/libexec/tppeak/peers-scan.uc` al
 Sekunden warten, `umdns browse`, eigene Adresse aussortieren, jedes Gerät per `tppeak.info` prüfen. Ergebnis in
 `/tmp/tppeak/peers.json` (Arbeitsspeicher). Gleiche Hostnamen können dazu führen, dass ein Gerät in der Liste fehlt (umdns
 führt Einträge nach Instanzname). Im Image: `umdns`.
+
+## Updates
+`tppeak.update` (`get`, `set`, `check`) vergleicht die eigene Version (`/usr/share/tppeak/VERSION`, aus `xiaomi-r4a/VERSION` beim
+Bauen) mit `xiaomi-r4a/update.json` im Repo. Die Abfrage läuft als eigener Prozess (`/usr/libexec/tppeak/update-check.uc
+now|scheduled`), „scheduled“ nur bei eingeschaltetem Schalter `tppeak.update.auto` (Standard aus): cron täglich 04:45 und
+Hotplug nach dem Start, wenn noch kein Ergebnis im RAM liegt. Ergebnis in `/tmp/tppeak/update.json`. Die Oberfläche fragt in
+`app.js` nur dieses Ergebnis ab (alle 60 s mit dem Sicherheitshinweis) und zeigt bei einer neueren Version ein Symbol in der
+Kopfzeile. Beim Veröffentlichen einer neuen Version: `VERSION` und `update.json` gemeinsam anheben. Installation: nicht gebaut.

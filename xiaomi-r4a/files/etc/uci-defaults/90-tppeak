@@ -23,5 +23,8 @@ grep -q 'tppeak.parental tick' /etc/crontabs/root ||
 # Wöchentliche Sicherung auf die Netzwerkfreigabe: sonntags 03:15 (das Skript prüft selbst, ob sie eingeschaltet ist)
 grep -q 'backup-run.uc' /etc/crontabs/root ||
 	echo '15 3 * * 0 ucode /usr/libexec/tppeak/backup-run.uc scheduled >/dev/null 2>&1' >> /etc/crontabs/root
+# Update-Prüfung (nur Hinweis): täglich 04:45, das Skript prüft selbst, ob sie eingeschaltet ist
+grep -q 'update-check.uc' /etc/crontabs/root ||
+	echo '45 4 * * * ucode /usr/libexec/tppeak/update-check.uc scheduled >/dev/null 2>&1' >> /etc/crontabs/root
 /etc/init.d/cron enable
 exit 0

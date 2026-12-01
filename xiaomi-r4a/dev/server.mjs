@@ -23,6 +23,7 @@ let allowOnly = false;
 const wg = { enabled: false, port: 51820, endpoint: '', mgmt: false, peers: [] };
 const parental = { profiles: [] };
 const speedtest = { results: [], finish: 0 };
+const updateState = { auto: false, finish: 0, checked: 0, state: null, latest: null, released: null, url: null, notes: '', error: null };
 const peersState = { announce: true, peers: [], updated: 0, finish: 0 };
 const backupTarget = { settings: { weekly: false, host: '', share: '', dir: '', user: '', vers: '3.0', keep: 8, encrypt: false }, has_smb: false, has_key: false, status: {}, finish: 0 };
 const CATEGORIES = { social: ['facebook.com', 'instagram.com', 'tiktok.com', 'snapchat.com'], video: ['youtube.com', 'netflix.com', 'twitch.tv'], games: ['steampowered.com', 'roblox.com'], chat: ['discord.com', 'whatsapp.com'] };
@@ -95,6 +96,19 @@ function rpc([session, object, method, args]) {
   if (object === 'tppeak.peers' && method === 'scan') {
     if (peersState.finish > 0) return [0, { error: 'busy' }];
     peersState.finish = Date.now() + 4000;
+    return [0, { ok: true }];
+  }
+  if (object === 'tppeak.update' && method === 'get') {
+    if (updateState.finish && Date.now() >= updateState.finish) {
+      Object.assign(updateState, { finish: 0, checked: Math.floor(Date.now() / 1000), state: 'available', latest: '0.2.0', released: '2026-12-15', url: 'https://github.com/Snippe187/TPPeak', notes: 'Beispiel: neue Module und Fehlerkorrekturen.', error: null });
+    }
+    return [0, { current: info.version, auto: updateState.auto, running: updateState.finish > 0, device: 'xiaomi-r4a', source: 'https://raw.githubusercontent.com/Snippe187/TPPeak/main/xiaomi-r4a/update.json',
+      checked: updateState.checked, state: updateState.state, latest: updateState.latest, released: updateState.released, url: updateState.url, notes: updateState.notes, error: updateState.error }];
+  }
+  if (object === 'tppeak.update' && method === 'set') { updateState.auto = args.auto; return [0, { ok: true }]; }
+  if (object === 'tppeak.update' && method === 'check') {
+    if (updateState.finish > 0) return [0, { error: 'busy' }];
+    updateState.finish = Date.now() + 3000;
     return [0, { ok: true }];
   }
   if (object === 'tppeak.schedules' && method === 'get') {

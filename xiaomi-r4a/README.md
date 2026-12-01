@@ -49,7 +49,7 @@ Zähler des WAN-Ports bei Hardware-Offloading stimmen.
 | 16 | `backup` | Sicherung, wöchentlich, auch SMB | gebaut: manuell, verschlüsselt (Passwort), Netzwerkziel (SMB) und wöchentlich; Backend im Container getestet (ohne echte Freigabe), SMB-Verbindung nur am Router prüfbar |
 | 17 | `mesh` | Mesh / Roaming (Gruppe per Kabel, 802.11r/k/v, usteer) | gebaut, im Container getestet; kein Funk-Mesh; nicht mit zwei echten Geräten erprobt |
 | 18 | `peers` | TPPeak-Geräte im Netzwerk | gebaut (mDNS über umdns, Geräteangaben von `tppeak.info` des Geräts selbst); Auswertung im Container getestet, Erkennung zwischen zwei echten Geräten ungetestet |
-| 19 | `update` | Update-Prüfung gegen GitHub | geplant |
+| 19 | `update` | Update-Prüfung gegen GitHub | gebaut als reiner Hinweis (Version vergleichen, Symbol in der Kopfzeile, Link zur Release-Seite); **keine Installation** (Signaturprüfung und veröffentlichte Images fehlen); Auswertung im Container getestet, Abruf von GitHub erst nach dem Push prüfbar |
 
 ## Entwickeln ohne Gerät
 Node 20 oder neuer, keine Abhängigkeiten, kein Build-Schritt. In diesem Ordner:

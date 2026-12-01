@@ -17,6 +17,7 @@ import { encodeWindow, decodeWindow, formatDays } from '../files/www/tppeak/js/c
 import { validIpv4, validMac } from '../files/www/tppeak/js/core/validate.js';
 import { groupOf, groupDevices, layout } from '../files/www/tppeak/js/core/netmap.js';
 import { peerUrl } from '../files/www/tppeak/js/modules/peers/index.js';
+import { safeReleaseUrl } from '../files/www/tppeak/js/modules/update/index.js';
 import { buildMatrix } from '../files/www/tppeak/js/core/qr.js';
 import { inspectBackup } from '../files/www/tppeak/js/core/backupfile.js';
 
@@ -202,4 +203,12 @@ test('Peers: Link nur aus privaten IPv4-Adressen', () => {
   assert.equal(peerUrl('172.20.1.1'), 'http://172.20.1.1/');
   for (const bad of ['8.8.8.8', '172.32.0.1', '127.0.0.1', '192.168.001.5', '192.168.1.256', 'example.org', 'javascript:alert(1)', '192.168.1.1/evil', '', null, undefined])
     assert.equal(peerUrl(bad), null, String(bad));
+});
+
+test('Updates: Link nur auf das TPPeak-Repo', () => {
+  for (const ok of ['https://github.com/Snippe187/TPPeak', 'https://github.com/Snippe187/TPPeak/releases/tag/v0.2.0'])
+    assert.equal(safeReleaseUrl(ok), ok);
+  for (const bad of ['http://github.com/Snippe187/TPPeak', 'https://github.com/Anderer/TPPeak', 'https://github.com.evil.example/Snippe187/TPPeak',
+    'javascript:alert(1)', 'https://github.com/Snippe187/TPPeak2', 'https://github.com/Snippe187/TPPeak/<x>', '', null, undefined])
+    assert.equal(safeReleaseUrl(bad), null, String(bad));
 });

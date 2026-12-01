@@ -263,6 +263,42 @@ i=0; sleep 1; while [ -e /tmp/tppeak/peers.running ] && [ "$i" -lt 60 ]; do slee
 expect "Suche endet ohne Fehler im Dienst (ohne laufenden umdns: Hinweis, keine Geräte)" "$(rpc tppeak.peers get '{}' | tr -d '[:space:]')" '"peers":[]'
 expect "Suche läuft danach nicht mehr" "$(rpc tppeak.peers get '{}' | tr -d '[:space:]')" '"running":false'
 
+echo "== Updates"
+keep=$SID; SID=$NONE
+expect "Updates ohne Anmeldung gesperrt" "$(rpc tppeak.update get '{}')" '-32002'
+expect "Prüfung ohne Anmeldung gesperrt" "$(rpc tppeak.update check '{}')" '-32002'
+expect "Einstellung ohne Anmeldung gesperrt" "$(rpc tppeak.update set '{"auto":true}')" '-32002'
+SID=$keep
+expect "automatische Prüfung anfangs aus" "$(rpc tppeak.update get '{}' | tr -d '[:space:]')" '"auto":false'
+expect "Quelle ist das TPPeak-Repo" "$(rpc tppeak.update get '{}')" 'https://raw.githubusercontent.com/Snippe187/TPPeak/main/xiaomi-r4a/update.json'
+expect "eigene Version wird gemeldet" "$(rpc tppeak.update get '{}' | tr -d '[:space:]')" '"current":"'
+expect "automatische Prüfung einschalten" "$(rpc tppeak.update set '{"auto":true}')" '"ok":true'
+expect "Schalter gespeichert" "$(uci -q get tppeak.update.auto)" '1'
+expect "falscher Typ abgelehnt" "$(rpc tppeak.update set '{"auto":"ja"}')" '"result":[2]'
+expect "automatische Prüfung ausschalten" "$(rpc tppeak.update set '{"auto":false}')" '"ok":true'
+expect "Cron-Zeile für die Update-Prüfung (uci-defaults)" "$(grep -c 'update-check.uc scheduled' /src/files/etc/uci-defaults/90-tppeak)" '1'
+expect "Update-Datei im Repo ist gültig" "$(ucode -e 'import * as u from "tppeak.update"; import { readfile } from "fs"; let r = u.check_manifest(readfile(ARGV[0]), "0.0.1"); printf("%s", r?.state);' -- /src/update.json)" 'available'
+cat > /tmp/update-test.uc <<'EOS'
+import * as u from 'tppeak.update';
+let base = { schema: 1, device: 'xiaomi-r4a', version: '0.2.0', released: '2026-12-15', url: 'https://github.com/Snippe187/TPPeak/releases', notes: 'Hinweis' };
+function m(over) { let d = { ...base }; for (let k in keys(over)) d[k] = over[k]; return sprintf('%J', d); }
+printf('%J', [
+	u.check_manifest(m({}), '0.1.0')?.state, u.check_manifest(m({}), '0.2.0')?.state, u.check_manifest(m({}), '0.3.1')?.state, u.check_manifest(m({}), 'dev')?.state,
+	u.check_manifest(m({ device: 'anderes' }), '0.1.0'), u.check_manifest(m({ schema: 2 }), '0.1.0'), u.check_manifest(m({ version: '1.2' }), '0.1.0'),
+	u.check_manifest(m({ url: 'https://github.com/Anderer/TPPeak' }), '0.1.0'), u.check_manifest(m({ url: 'https://github.com.evil.example/Snippe187/TPPeak' }), '0.1.0'),
+	u.check_manifest(m({ url: 'javascript:alert(1)' }), '0.1.0'), u.check_manifest(m({ notes: 'a' + chr(10) + 'b' }), '0.1.0'),
+	u.check_manifest(m({ notes: join('', map(range(0, 301), () => 'x')) }), '0.1.0'), u.check_manifest('kein json', '0.1.0'),
+	u.check_manifest(m({ pad: join('', map(range(0, 5000), () => 'x')) }), '0.1.0'),
+	u.compare([ 0, 2, 0 ], [ 0, 1, 0 ]), u.compare([ 1, 0, 0 ], [ 0, 9, 9 ]), u.compare([ 0, 1, 0 ], [ 0, 1, 0 ]), u.compare([ 0, 1, 9 ], [ 0, 2, 0 ]),
+	u.parse_version('01.2.3'), u.parse_version('1.2.3.4')
+]);
+EOS
+expect "Update-Prüfung der Beschreibungsdatei (Versionen, Gerät, Link, Größe)" "$(ucode /tmp/update-test.uc | tr -d '[:space:]')" '["available","current","current","unknown",null,null,null,null,null,null,null,null,null,null,1,1,0,-1,null,null]'
+expect "Prüfung starten" "$(rpc tppeak.update check '{}')" '"ok":true'
+i=0; sleep 1; while [ -e /tmp/tppeak/update.running ] && [ "$i" -lt 60 ]; do sleep 1; i=$((i + 1)); done
+expect "Prüfung läuft danach nicht mehr" "$(rpc tppeak.update get '{}' | tr -d '[:space:]')" '"running":false'
+if rpc tppeak.update get '{}' | tr -d '[:space:]' | grep -q '"checked":0,'; then fail "Prüfung trägt einen Zeitpunkt ein" "checked ist 0"; else pass "Prüfung trägt einen Zeitpunkt ein"; fi
+
 echo "== Gastnetz"
 guest() { printf '{"enabled":%s,"ssid":"%s","key":"%s"}\n' "$1" "$2" "$3"; }
 GKEY='container-test-gast'
