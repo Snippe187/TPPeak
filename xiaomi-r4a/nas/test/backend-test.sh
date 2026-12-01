@@ -238,7 +238,10 @@ expect "WLAN-Sperrliste (Haupt-WLAN)" "$(uci -q get wireless.default_radio0.macf
 expect "WLAN-Sperrliste (Gast-WLAN)" "$(uci -q get wireless.guest_radio1.maclist)" "$M2"
 expect "Firewall-Sperre im Router-Modus" "$(uci -q get firewall.tppeak_block_00005e005302.src_mac)" "$M2"
 expect "Sperre lehnt ab" "$(uci -q get firewall.tppeak_block_00005e005302.target)" 'REJECT'
-expect "Whitelist-Zwang ohne Einträge abgelehnt" "$(rpc tppeak.devices set_allowlist "$(allowlist true)")" 'allow_empty'
+# Frühere Schritte haben M1 auf die Whitelist gesetzt: zuerst leeren und das nachweisen
+expect "früheren Whitelist-Eintrag entfernen" "$(rpc tppeak.devices set "$(device $M1 none)")" '"ok":true'
+expect "Whitelist ist leer" "$(uci show tppeak | grep -c "policy='allow'")" '0'
+expect "Whitelist-Zwang ohne Einträge abgelehnt""$(rpc tppeak.devices set_allowlist "$(allowlist true)")" 'allow_empty'
 expect "Gerät auf die Whitelist" "$(rpc tppeak.devices set "$(device $M1 allow)")" '"ok":true'
 expect "Whitelist-Zwang einschalten" "$(rpc tppeak.devices set_allowlist "$(allowlist true)")" '"ok":true'
 expect "Haupt-WLAN nur Whitelist" "$(uci -q get wireless.default_radio0.macfilter)" 'allow'
