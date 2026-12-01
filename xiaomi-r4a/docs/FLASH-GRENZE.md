@@ -18,7 +18,7 @@ auch das beschreibbare Overlay.
 | wireguard | `kmod-wireguard`, `wireguard-tools` | gering erwartet |
 | qos | `sqm-scripts` | CPU-Last bei hohen Datenraten |
 | adblock | `adblock-lean` oder `adblock` | RAM für Listen; Verfügbarkeit im Paketfeed prüfen |
-| mesh | `usteer` (26 KiB), `wpad-mbedtls` (854 KiB statt 508 KiB für `wpad-basic-mbedtls`) | seit der Mesh-Vorbereitung im Image vorgesehen; Gesamtgröße noch nicht gebaut. `wpad-mesh-mbedtls` (756 KiB) nur für ein Funk-Mesh nötig |
+| mesh | `usteer` (26 KiB), `wpad-mbedtls` (854 KiB statt 508 KiB für `wpad-basic-mbedtls`) | im Image, gebaut und gemessen (siehe Messwerte). `wpad-mesh-mbedtls` (756 KiB) nur für ein Funk-Mesh nötig |
 | backup (SMB) | CIFS-Kernelmodul oder `smbclient` | Samba-Werkzeuge können groß sein |
 | speedtest | offen | keine Laufzeitumgebungen wie Python |
 | update | `uclient-fetch`, `ca-bundle`, `libustream-*` | teils schon im Standardumfang |
@@ -27,3 +27,4 @@ auch das beschreibbare Overlay.
 | Datum | Stand | Sysupgrade-Image (v1) | Grenze |
 |---|---|---|---|
 | 2026-12-01 | Grundgerüst, OpenWrt 25.12.6, ohne Pakete späterer Module | 7 275 086 Bytes (ca. 48 %) | 15 204 352 Bytes |
+| 2026-12-01 | alle bisherigen Module, mit wpad-mbedtls (11v) und usteer | 7 602 766 Bytes (ca. 50 %) | 15 204 352 Bytes |

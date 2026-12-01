@@ -15,9 +15,9 @@ per Shell bestätigen.
 ## Status (2026-12-01)
 Grundgerüst. Die Oberfläche läuft mit dem Entwicklungsserver (simuliertes Backend).
 In GitHub Actions: Backend in einem OpenWrt-25.12.6-Container (x86_64, Beispielkonfiguration)
-185 von 185 Prüfungen bestanden (inklusive Geräteregeln, WLAN-Zeitplan, Gastnetz in beiden Betriebsarten, feste IPs, Sicherung und Status; kein echtes WLAN, kein
+227 von 227 Prüfungen bestanden (inklusive Geräteregeln, WLAN-Zeitplan, Gastnetz in beiden Betriebsarten, feste IPs, Mesh-Einstellungen, Sicherung und Status; kein echtes WLAN, kein
 Datenverkehr); das v1-Image lässt sich bauen
-(7 275 086 Bytes).
+(7 602 766 Bytes mit wpad-mbedtls und usteer).
 **Nicht getestet:** Oberfläche zusammen mit dem echten Backend im Browser, uci-defaults, WLAN,
 Start des Images, alles auf echter Hardware.
 
@@ -47,7 +47,7 @@ Zähler des WAN-Ports bei Hardware-Offloading stimmen.
 | 14 | `security` | Sicherheits-Hinweise | geplant |
 | 15 | `speedtest` | Speedtest mit Verlauf | geplant |
 | 16 | `backup` | Sicherung, wöchentlich, auch SMB | Grundgerüst (manuell; wöchentlich, SMB, Verschlüsselung fehlen) |
-| 17 | `mesh` | Mesh / Roaming (Gruppe per Kabel, 802.11r/k/v, usteer) | gebaut, Backend noch nicht getestet; kein Funk-Mesh |
+| 17 | `mesh` | Mesh / Roaming (Gruppe per Kabel, 802.11r/k/v, usteer) | gebaut, im Container getestet; kein Funk-Mesh; nicht mit zwei echten Geräten erprobt |
 | 18 | `peers` | TPPeak-Geräte im Netzwerk | geplant |
 | 19 | `update` | Update-Prüfung gegen GitHub | geplant |
 
