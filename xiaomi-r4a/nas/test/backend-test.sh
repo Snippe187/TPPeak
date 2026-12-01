@@ -170,10 +170,10 @@ expect "Übersicht nennt den WLAN-Plan" "$(rpc tppeak.schedules get '{}' | tr -d
 expect "Übersicht nennt das Zeitfenster" "$(rpc tppeak.schedules get '{}')" '1234567 23:00-06:00'
 expect "Fenster gespeichert" "$(uci -q get tppeak.sched_radio1.window)" '23:00-06:00'
 expect "ohne bestätigte Uhrzeit schaltet nichts" "$(rpc tppeak.radios tick '{}')" '"changed":false'
-expect "Kanäle werden angeboten (2,4 GHz)" "$(rpc tppeak.radios get '{}' | tr -d '[:space:]')" '"channels":["1","2"'
+expect "Kanäle werden angeboten (2,4 GHz)" "$(rpc tppeak.radios get '{}' | tr -d ' \n\t')" '"channels":["1","2"'
 expect "Kanal 6 auf radio0 setzen" "$(rpc tppeak.radios set_channel '{"radio":"radio0","channel":"6"}')" '"ok":true'
 expect "Kanal gespeichert" "$(uci -q get wireless.radio0.channel)" '6'
-expect "Kanal wird gemeldet" "$(rpc tppeak.radios get '{}' | tr -d '[:space:]')" '"channel":"6"'
+expect "Kanal wird gemeldet" "$(rpc tppeak.radios get '{}' | tr -d ' \n\t')" '"channel":"6"'
 expect "5-GHz-Kanal auf dem 2,4-GHz-Band abgelehnt" "$(rpc tppeak.radios set_channel '{"radio":"radio0","channel":"36"}')" 'invalid'
 expect "2,4-GHz-Kanal auf dem 5-GHz-Band abgelehnt" "$(rpc tppeak.radios set_channel '{"radio":"radio1","channel":"6"}')" 'invalid'
 expect "DFS-Kanal abgelehnt" "$(rpc tppeak.radios set_channel '{"radio":"radio1","channel":"100"}')" 'invalid'
@@ -221,7 +221,7 @@ keep=$SID; SID=$NONE
 expect "Speedtest ohne Anmeldung gesperrt" "$(rpc tppeak.speedtest get '{}')" '-32002'
 expect "Speedtest starten ohne Anmeldung gesperrt" "$(rpc tppeak.speedtest start '{}')" '-32002'
 SID=$keep
-expect "Speedtest: anfangs ohne Ergebnisse" "$(rpc tppeak.speedtest get '{}' | tr -d '[:space:]')" '"results":[]'
+expect "Speedtest: anfangs ohne Ergebnisse" "$(rpc tppeak.speedtest get '{}' | tr -d ' \n\t')" '"results":[]'
 expect "Speedtest: feste Gegenstelle" "$(rpc tppeak.speedtest get '{}')" '"server":"speed.cloudflare.com"'
 expect "uclient-fetch kann Dateien senden" "$(uclient-fetch --help 2>&1)" 'post-file'
 expect "ping steht zur Verfügung" "$(ping -c 1 -W 1 127.0.0.1 2>&1)" 'min/avg/max'
@@ -238,11 +238,11 @@ let out = [
 ];
 print(sprintf('%J', out));
 EOS
-expect "Speedtest-Rechnung stimmt (Ping, Rate, Größe, Verlauf, Uhr)" "$(ucode /tmp/speedtest-test.uc | tr -d '[:space:]')" '[12.3,null,100000,null,null,16000000,100000000,2000000,10,2,true]'
+expect "Speedtest-Rechnung stimmt (Ping, Rate, Größe, Verlauf, Uhr)" "$(ucode /tmp/speedtest-test.uc | tr -d ' \n\t')" '[12.3,null,100000,null,null,16000000,100000000,2000000,10,2,true]'
 expect "Speedtest startet" "$(rpc tppeak.speedtest start '{}')" '"ok":true'
 i=0; sleep 1; while [ -e /tmp/tppeak/speedtest.running ] && [ "$i" -lt 120 ]; do sleep 1; i=$((i + 1)); done
-expect "Speedtest endet und trägt ein Ergebnis ein" "$(rpc tppeak.speedtest get '{}' | tr -d '[:space:]')" '"results":[{"time":'
-expect "Speedtest läuft danach nicht mehr" "$(rpc tppeak.speedtest get '{}' | tr -d '[:space:]')" '"running":false'
+expect "Speedtest endet und trägt ein Ergebnis ein" "$(rpc tppeak.speedtest get '{}' | tr -d ' \n\t')" '"results":[{"time":'
+expect "Speedtest läuft danach nicht mehr" "$(rpc tppeak.speedtest get '{}' | tr -d ' \n\t')" '"running":false'
 expect "Upload-Datei aufgeräumt" "$(ls /tmp/tppeak/speedtest.upload 2>&1)" 'No such file'
 
 echo "== TPPeak-Geräte im Netzwerk"
@@ -251,7 +251,7 @@ expect "Geräteliste ohne Anmeldung gesperrt" "$(rpc tppeak.peers get '{}')" '-3
 expect "Suche ohne Anmeldung gesperrt" "$(rpc tppeak.peers scan '{}')" '-32002'
 SID=$keep
 expect "umdns ist installiert" "$(ls /usr/sbin/umdns 2>&1)" '/usr/sbin/umdns'
-expect "Ankündigung anfangs an" "$(rpc tppeak.peers get '{}' | tr -d '[:space:]')" '"announce":true'
+expect "Ankündigung anfangs an" "$(rpc tppeak.peers get '{}' | tr -d ' \n\t')" '"announce":true'
 expect "Dienstdatei steht nach dem Abruf" "$(cat /etc/umdns/tppeak.json 2>&1)" '"service": "_tppeak._tcp.local"'
 expect "Dienstdatei nennt das Modell" "$(cat /etc/umdns/tppeak.json)" 'device=xiaomi-r4a'
 expect "Dienstdatei nennt die Version" "$(cat /etc/umdns/tppeak.json)" 'version='
@@ -274,11 +274,11 @@ printf('%J', [
 	p.parse_info(info), p.parse_info(replace(info, 'TPPeak', 'Anderes')), p.parse_info(replace(info, '0.1.0', '0 1')), p.parse_info(replace(info, '"ap"', '"x"'))
 ]);
 EOS
-expect "Peer-Prüfungen (Adressen, Browse-Auswertung, Info-Antwort)" "$(ucode /tmp/peers-test.uc | tr -d '[:space:]')" '[true,true,true,false,false,false,false,false,true,false,[{"name":"wohnzimmer","ip":"192.168.1.21"},{"name":"buero","ip":"192.168.1.22"}],"?",{"device":"xiaomi-r4a","version":"0.1.0","mode":"ap","configured":true},null,null,null]'
+expect "Peer-Prüfungen (Adressen, Browse-Auswertung, Info-Antwort)" "$(ucode /tmp/peers-test.uc | tr -d ' \n\t')" '[true,true,true,false,false,false,false,false,true,false,[{"name":"wohnzimmer","ip":"192.168.1.21"},{"name":"buero","ip":"192.168.1.22"}],"?",{"device":"xiaomi-r4a","version":"0.1.0","mode":"ap","configured":true},null,null,null]'
 expect "Suche starten" "$(rpc tppeak.peers scan '{}')" '"ok":true'
 i=0; sleep 1; while [ -e /tmp/tppeak/peers.running ] && [ "$i" -lt 60 ]; do sleep 1; i=$((i + 1)); done
-expect "Suche endet ohne Fehler im Dienst (ohne laufenden umdns: Hinweis, keine Geräte)" "$(rpc tppeak.peers get '{}' | tr -d '[:space:]')" '"peers":[]'
-expect "Suche läuft danach nicht mehr" "$(rpc tppeak.peers get '{}' | tr -d '[:space:]')" '"running":false'
+expect "Suche endet ohne Fehler im Dienst (ohne laufenden umdns: Hinweis, keine Geräte)" "$(rpc tppeak.peers get '{}' | tr -d ' \n\t')" '"peers":[]'
+expect "Suche läuft danach nicht mehr" "$(rpc tppeak.peers get '{}' | tr -d ' \n\t')" '"running":false'
 
 echo "== Updates"
 keep=$SID; SID=$NONE
@@ -286,9 +286,9 @@ expect "Updates ohne Anmeldung gesperrt" "$(rpc tppeak.update get '{}')" '-32002
 expect "Prüfung ohne Anmeldung gesperrt" "$(rpc tppeak.update check '{}')" '-32002'
 expect "Einstellung ohne Anmeldung gesperrt" "$(rpc tppeak.update set '{"auto":true}')" '-32002'
 SID=$keep
-expect "automatische Prüfung anfangs aus" "$(rpc tppeak.update get '{}' | tr -d '[:space:]')" '"auto":false'
+expect "automatische Prüfung anfangs aus" "$(rpc tppeak.update get '{}' | tr -d ' \n\t')" '"auto":false'
 expect "Quelle ist das TPPeak-Repo" "$(rpc tppeak.update get '{}')" 'https://raw.githubusercontent.com/Snippe187/TPPeak/main/xiaomi-r4a/update.json'
-expect "eigene Version wird gemeldet" "$(rpc tppeak.update get '{}' | tr -d '[:space:]')" '"current":"'
+expect "eigene Version wird gemeldet" "$(rpc tppeak.update get '{}' | tr -d ' \n\t')" '"current":"'
 expect "automatische Prüfung einschalten" "$(rpc tppeak.update set '{"auto":true}')" '"ok":true'
 expect "Schalter gespeichert" "$(uci -q get tppeak.update.auto)" '1'
 expect "falscher Typ abgelehnt" "$(rpc tppeak.update set '{"auto":"ja"}')" '"result":[2]'
@@ -298,23 +298,24 @@ expect "Update-Datei im Repo ist gültig" "$(ucode -e 'import * as u from "tppea
 cat > /tmp/update-test.uc <<'EOS'
 import * as u from 'tppeak.update';
 let base = { schema: 1, device: 'xiaomi-r4a', version: '0.2.0', released: '2026-12-15', url: 'https://github.com/Snippe187/TPPeak/releases', notes: 'Hinweis' };
+function rep(n) { let s = ''; for (let i = 0; i < n; i++) s += 'x'; return s; }
 function m(over) { let d = { ...base }; for (let k in keys(over)) d[k] = over[k]; return sprintf('%J', d); }
 printf('%J', [
 	u.check_manifest(m({}), '0.1.0')?.state, u.check_manifest(m({}), '0.2.0')?.state, u.check_manifest(m({}), '0.3.1')?.state, u.check_manifest(m({}), 'dev')?.state,
 	u.check_manifest(m({ device: 'anderes' }), '0.1.0'), u.check_manifest(m({ schema: 2 }), '0.1.0'), u.check_manifest(m({ version: '1.2' }), '0.1.0'),
 	u.check_manifest(m({ url: 'https://github.com/Anderer/TPPeak' }), '0.1.0'), u.check_manifest(m({ url: 'https://github.com.evil.example/Snippe187/TPPeak' }), '0.1.0'),
 	u.check_manifest(m({ url: 'javascript:alert(1)' }), '0.1.0'), u.check_manifest(m({ notes: 'a' + chr(10) + 'b' }), '0.1.0'),
-	u.check_manifest(m({ notes: join('', map(range(0, 301), () => 'x')) }), '0.1.0'), u.check_manifest('kein json', '0.1.0'),
-	u.check_manifest(m({ pad: join('', map(range(0, 5000), () => 'x')) }), '0.1.0'),
+	u.check_manifest(m({ notes: rep(301) }), '0.1.0'), u.check_manifest('kein json', '0.1.0'),
+	u.check_manifest(m({ pad: rep(5000) }), '0.1.0'),
 	u.compare([ 0, 2, 0 ], [ 0, 1, 0 ]), u.compare([ 1, 0, 0 ], [ 0, 9, 9 ]), u.compare([ 0, 1, 0 ], [ 0, 1, 0 ]), u.compare([ 0, 1, 9 ], [ 0, 2, 0 ]),
 	u.parse_version('01.2.3'), u.parse_version('1.2.3.4')
 ]);
 EOS
-expect "Update-Prüfung der Beschreibungsdatei (Versionen, Gerät, Link, Größe)" "$(ucode /tmp/update-test.uc | tr -d '[:space:]')" '["available","current","current","unknown",null,null,null,null,null,null,null,null,null,null,1,1,0,-1,null,null]'
+expect "Update-Prüfung der Beschreibungsdatei (Versionen, Gerät, Link, Größe)" "$(ucode /tmp/update-test.uc | tr -d ' \n\t')" '["available","current","current","unknown",null,null,null,null,null,null,null,null,null,null,1,1,0,-1,null,null]'
 expect "Prüfung starten" "$(rpc tppeak.update check '{}')" '"ok":true'
 i=0; sleep 1; while [ -e /tmp/tppeak/update.running ] && [ "$i" -lt 60 ]; do sleep 1; i=$((i + 1)); done
-expect "Prüfung läuft danach nicht mehr" "$(rpc tppeak.update get '{}' | tr -d '[:space:]')" '"running":false'
-if rpc tppeak.update get '{}' | tr -d '[:space:]' | grep -q '"checked":0,'; then fail "Prüfung trägt einen Zeitpunkt ein" "checked ist 0"; else pass "Prüfung trägt einen Zeitpunkt ein"; fi
+expect "Prüfung läuft danach nicht mehr" "$(rpc tppeak.update get '{}' | tr -d ' \n\t')" '"running":false'
+if rpc tppeak.update get '{}' | tr -d ' \n\t' | grep -q '"checked":0,'; then fail "Prüfung trägt einen Zeitpunkt ein" "checked ist 0"; else pass "Prüfung trägt einen Zeitpunkt ein"; fi
 
 echo "== System"
 keep=$SID; SID=$NONE
@@ -325,8 +326,8 @@ expect "Neustart ohne Anmeldung gesperrt" "$(rpc tppeak.system reboot '{}')" '-3
 expect "Werkseinstellung ohne Anmeldung gesperrt" "$(rpc tppeak.system factory_reset '{"password":"x"}')" '-32002'
 SID=$keep
 HOSTBEFORE=$(uci -q get system.@system[0].hostname)
-expect "Systeminfo nennt den Hostnamen" "$(rpc tppeak.system get '{}' | tr -d '[:space:]')" "\"hostname\":\"$HOSTBEFORE\""
-expect "Systeminfo nennt die Version" "$(rpc tppeak.system get '{}' | tr -d '[:space:]')" '"version":"'
+expect "Systeminfo nennt den Hostnamen" "$(rpc tppeak.system get '{}' | tr -d ' \n\t')" "\"hostname\":\"$HOSTBEFORE\""
+expect "Systeminfo nennt die Version" "$(rpc tppeak.system get '{}' | tr -d ' \n\t')" '"version":"'
 expect "Hostname mit Leerzeichen abgelehnt" "$(rpc tppeak.system set_hostname '{"hostname":"a b"}')" 'invalid'
 expect "Hostname mit führendem Strich abgelehnt" "$(rpc tppeak.system set_hostname '{"hostname":"-a"}')" 'invalid'
 expect "Hostname mit Punkt abgelehnt" "$(rpc tppeak.system set_hostname '{"hostname":"a.b"}')" 'invalid'
@@ -335,9 +336,9 @@ expect "leerer Hostname abgelehnt" "$(rpc tppeak.system set_hostname '{"hostname
 expect "abgelehnte Namen ändern nichts" "$(uci -q get system.@system[0].hostname)" "$HOSTBEFORE"
 expect "Hostname ändern" "$(rpc tppeak.system set_hostname '{"hostname":"tppeak-test"}')" '"ok":true'
 expect "Hostname gespeichert" "$(uci -q get system.@system[0].hostname)" 'tppeak-test'
-expect "neuer Hostname wird gemeldet" "$(rpc tppeak.system get '{}' | tr -d '[:space:]')" '"hostname":"tppeak-test"'
+expect "neuer Hostname wird gemeldet" "$(rpc tppeak.system get '{}' | tr -d ' \n\t')" '"hostname":"tppeak-test"'
 expect "Hostname zurücksetzen" "$(rpc tppeak.system set_hostname "{\"hostname\":\"$HOSTBEFORE\"}")" '"ok":true'
-expect "Protokoll als Liste" "$(rpc tppeak.system log '{}' | tr -d '[:space:]')" '"lines":['
+expect "Protokoll als Liste" "$(rpc tppeak.system log '{}' | tr -d ' \n\t')" '"lines":['
 expect "Werkseinstellung ohne Passwort abgelehnt" "$(rpc tppeak.system factory_reset '{"password":""}')" 'invalid'
 expect "Werkseinstellung mit falschem Passwort abgelehnt" "$(rpc tppeak.system factory_reset '{"password":"falsches-passwort-123"}')" '"error":"auth"'
 expect "nach der abgelehnten Werkseinstellung ist alles noch da" "$(uci -q get tppeak.main.configured)" '1'
@@ -576,7 +577,7 @@ expect "Markierung gilt für das Gerät" "$(uci -q get firewall.tppeak_qos_00005
 expect "ungültiger Vorrang abgelehnt" "$(rpc tppeak.qos set_priority "$(prio $Q1 sehr)")" 'invalid'
 expect "ungültige MAC abgelehnt" "$(rpc tppeak.qos set_priority "$(prio zz high)")" 'invalid'
 expect "Vorränge werden gemeldet" "$(rpc tppeak.qos get '{}')" '"priority":"low"'
-expect "drei Anwendungsprofile werden angeboten" "$(rpc tppeak.qos get '{}' | tr -d '[:space:]' | grep -o '"id":"[a-z]*","proto"' | wc -l)" '3'
+expect "drei Anwendungsprofile werden angeboten" "$(rpc tppeak.qos get '{}' | tr -d ' \n\t' | grep -o '"id":"[a-z]*","proto"' | wc -l)" '3'
 expect "Anwendungen anfangs aus" "$(uci -q get tppeak.qos.app_calls || echo aus)" 'aus'
 expect "unbekannte Anwendung abgelehnt" "$(rpc tppeak.qos set_app '{"app":"erfunden","priority":"high"}')" 'invalid'
 expect "ungültiger Vorrang für Anwendung abgelehnt" "$(rpc tppeak.qos set_app '{"app":"calls","priority":"sehr"}')" 'invalid'
@@ -587,8 +588,8 @@ expect "Markierung Tauschbörsen" "$(uci -q get firewall.tppeak_qos_app_fileshar
 expect "Anrufe nur UDP" "$(uci -q get firewall.tppeak_qos_app_calls.proto)" 'udp'
 expect "Anrufe: Ports" "$(uci -q get firewall.tppeak_qos_app_calls.dest_port)" '3478-3481'
 expect "Tauschbörsen: TCP und UDP" "$(uci -q get firewall.tppeak_qos_app_filesharing.proto)" 'tcp udp'
-expect "Anwendungsvorrang wird gemeldet" "$(rpc tppeak.qos get '{}' | tr -d '[:space:]')" '"priority":"high"'
-expect "Geräte-Regel steht nach den Profilen" "$(uci show firewall | grep -E '^firewall[.]tppeak_qos_[a-z0-9_]+=rule$' | sed 's/=rule//;s/firewall[.]//' | paste -sd' ')" 'tppeak_qos_app_calls tppeak_qos_app_filesharing tppeak_qos_00005e005341 tppeak_qos_00005e005342'
+expect "Anwendungsvorrang wird gemeldet" "$(rpc tppeak.qos get '{}' | tr -d ' \n\t')" '"priority":"high"'
+expect "Geräte-Regel steht nach den Profilen" "$(uci show firewall | grep -E '^firewall[.]tppeak_qos_[a-z0-9_]+=rule$' | sed 's/=rule//;s/firewall[.]//' | xargs)" 'tppeak_qos_app_calls tppeak_qos_app_filesharing tppeak_qos_00005e005341 tppeak_qos_00005e005342'
 uci set firewall.@zone[0].device='br-lan'
 uci set firewall.@zone[1].device='wan'
 ruleset=$(fw4 print 2>/dev/null)
@@ -985,15 +986,15 @@ echo "      Größe der verschlüsselten Sicherung: $(wc -c < /tmp/backup.enc.js
 before=$(fingerprint)
 expect "falsches Passwort abgelehnt" "$(restore_enc /tmp/backup.enc.json 'falsches-passwort')" '"error":"password"'
 expect "fehlendes Passwort abgelehnt" "$(restore_enc /tmp/backup.enc.json '')" '"error":"password"'
-sed 's/"data":"./"data":"A/' /tmp/backup.enc.json > /tmp/bad.json
+sed 's/"data": "./"data": "A/' /tmp/backup.enc.json > /tmp/bad.json
 expect "beschädigte verschlüsselte Datei abgelehnt" "$(restore_enc /tmp/bad.json "$ENCPW")" '"error":"password"'
-sed 's/"iter":200000/"iter":1/' /tmp/backup.enc.json > /tmp/bad.json
+sed 's/"iter": 200000/"iter": 1/' /tmp/backup.enc.json > /tmp/bad.json
 expect "geänderte Rechenschritte abgelehnt" "$(restore_enc /tmp/bad.json "$ENCPW")" '"error":"password"'
 expect "abgelehnte verschlüsselte Dateien ändern nichts" "$(fingerprint)" "$before"
 uci set wireless.default_radio0.ssid='Veraendert2'; uci commit wireless
 expect "verschlüsselte Sicherung einspielen" "$(restore_enc /tmp/backup.enc.json "$ENCPW")" '"ok":true'
 expect "WLAN-Name aus der verschlüsselten Sicherung" "$(uci -q get wireless.default_radio0.ssid)" 'Beispielnetz'
-expect "Passwort-Prüfung (Länge, Zeilenumbruch)" "$(ucode -e 'import * as c from "tppeak.backupcrypt"; printf("%J", [ c.valid_password("1234567"), c.valid_password("12345678"), c.valid_password("zwei\nzeilen-passwort"), c.valid_password(null) ]);' | tr -d '[:space:]')" '[false,true,false,false]'
+expect "Passwort-Prüfung (Länge, Zeilenumbruch)" "$(ucode -e 'import * as c from "tppeak.backupcrypt"; printf("%J", [ c.valid_password("1234567"), c.valid_password("12345678"), c.valid_password("zwei\nzeilen-passwort"), c.valid_password(null) ]);' | tr -d ' \n\t')" '[false,true,false,false]'
 if login "$ADMIN2"; then pass "Admin-Passwort nach verschlüsselter Wiederherstellung unverändert"; else fail "Admin-Passwort nach verschlüsselter Wiederherstellung unverändert" "keine Sitzung"; fi
 
 echo "== Sicherung: Netzwerkziel (SMB) und wöchentlich"
@@ -1006,7 +1007,7 @@ bset() { # wöchentlich server freigabe ordner benutzer version aufbewahren vers
 	printf '{"weekly":%s,"host":"%s","share":"%s","dir":"%s","user":"%s","vers":"%s","keep":%s,"encrypt":%s,"smb_password":"%s","key":"%s"}\n' "$1" "$2" "$3" "$4" "$5" "$6" "$7" "$8" "$9" "${10}"
 }
 SMBPW='geheimes-smb-passwort'; KEYPW='Schluessel-Passwort-2'
-expect "anfangs ohne Zugangsdaten" "$(rpc tppeak.backup get '{}' | tr -d '[:space:]')" '"has_smb_password":false'
+expect "anfangs ohne Zugangsdaten" "$(rpc tppeak.backup get '{}' | tr -d ' \n\t')" '"has_smb_password":false'
 expect "ohne Passwort der Freigabe abgelehnt" "$(rpc tppeak.backup set "$(bset false 192.0.2.10 sicherung '' nutzer 3.0 8 false '' '')")" 'invalid'
 expect "Server mit führendem Strich abgelehnt" "$(rpc tppeak.backup set "$(bset false -oevil sicherung '' nutzer 3.0 8 false "$SMBPW" '')")" 'invalid'
 expect "Server mit Leerzeichen abgelehnt" "$(rpc tppeak.backup set "$(bset false 'a b' sicherung '' nutzer 3.0 8 false "$SMBPW" '')")" 'invalid'
@@ -1026,8 +1027,8 @@ expect "Passwort steht in der Zugangsdatei" "$(cat /etc/tppeak-smb.cred)" "passw
 if grep -rqF "$SMBPW" /etc/config/; then fail "Passwort der Freigabe nicht in der uci-Konfiguration" "gefunden"; else pass "Passwort der Freigabe nicht in der uci-Konfiguration"; fi
 GETOUT=$(rpc tppeak.backup get '{}')
 if echo "$GETOUT" | grep -qF "$SMBPW"; then fail "Passwort wird nicht ausgegeben" "gefunden"; else pass "Passwort wird nicht ausgegeben"; fi
-expect "Server wird gemeldet" "$(echo "$GETOUT" | tr -d '[:space:]')" '"host":"192.0.2.10"'
-expect "gespeichertes Passwort wird gemeldet" "$(echo "$GETOUT" | tr -d '[:space:]')" '"has_smb_password":true'
+expect "Server wird gemeldet" "$(echo "$GETOUT" | tr -d ' \n\t')" '"host":"192.0.2.10"'
+expect "gespeichertes Passwort wird gemeldet" "$(echo "$GETOUT" | tr -d ' \n\t')" '"has_smb_password":true'
 expect "Passwort behalten bei leerer Eingabe" "$(rpc tppeak.backup set "$(bset false 192.0.2.10 sicherung ordner nutzer 3.0 3 false '' '')")" '"ok":true'
 expect "Passwort unverändert" "$(cat /etc/tppeak-smb.cred)" "password=$SMBPW"
 expect "Benutzer ändern, Passwort behalten" "$(rpc tppeak.backup set "$(bset false 192.0.2.10 sicherung ordner anderer 3.0 3 false '' '')")" '"ok":true'
@@ -1052,11 +1053,11 @@ printf('%J', [
 	j.expired([ ...ours, 'wichtig.json' ], 2), j.expired(ours, 0), j.expired(ours, 5)
 ]);
 EOS
-expect "Ziel-Prüfungen, Dateinamen und Aufräumregel stimmen" "$(ucode /tmp/backupjob-test.uc | tr -d '[:space:]')" '[true,false,false,true,false,true,false,true,false,"tppeak-backup-20261201-0315.json","tppeak-backup-20260102-0305.enc.json",true,true,false,false,["tppeak-backup-20260101-0000.json"],[],[]]'
+expect "Ziel-Prüfungen, Dateinamen und Aufräumregel stimmen" "$(ucode /tmp/backupjob-test.uc | tr -d ' \n\t')" '[true,false,false,true,false,true,false,true,false,"tppeak-backup-20261201-0315.json","tppeak-backup-20260102-0305.enc.json",true,true,false,false,["tppeak-backup-20260101-0000.json"],[],[]]'
 expect "Sichern starten" "$(rpc tppeak.backup run '{}')" '"ok":true'
 i=0; sleep 1; while [ -e /tmp/tppeak/backup.running ] && [ "$i" -lt 120 ]; do sleep 1; i=$((i + 1)); done
-expect "ohne Verbindung zur Freigabe: Fehler wird gemeldet" "$(rpc tppeak.backup get '{}' | tr -d '[:space:]')" '"error":"mount"'
-expect "danach läuft keine Sicherung mehr" "$(rpc tppeak.backup get '{}' | tr -d '[:space:]')" '"running":false'
+expect "ohne Verbindung zur Freigabe: Fehler wird gemeldet" "$(rpc tppeak.backup get '{}' | tr -d ' \n\t')" '"error":"mount"'
+expect "danach läuft keine Sicherung mehr" "$(rpc tppeak.backup get '{}' | tr -d ' \n\t')" '"running":false'
 expect "Einhängeordner aufgeräumt" "$(ls -d /tmp/tppeak/smb 2>&1)" 'No such file'
 expect "Cron-Zeile für die wöchentliche Sicherung (uci-defaults)" "$(grep -c 'backup-run.uc scheduled' /src/files/etc/uci-defaults/90-tppeak)" '1'
 expect "Ziel entfernen" "$(rpc tppeak.backup set "$(bset false '' '' '' '' 3.0 3 false '' '')")" '"ok":true'

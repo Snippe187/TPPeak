@@ -61,6 +61,7 @@ const methods = {
 			    !v.wifi_key(a.wifi_key) || !v.admin_password(a.admin_password) || a.admin_password == a.wifi_key)
 				return { error: 'invalid' };
 			// Zeitzone ist optional (leer = unverändert), sonst nur aus der festen Auswahl
+			a.zone ??= '';
 			if (a.zone != '' && !(a.zone in ZONES))
 				return { error: 'invalid' };
 

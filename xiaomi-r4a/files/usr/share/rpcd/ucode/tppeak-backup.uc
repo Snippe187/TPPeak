@@ -40,7 +40,7 @@ const methods = {
 	create: {
 		args: { password: '' },
 		call: function(req) {
-			let password = req.args.password;
+			let password = req.args.password ?? '';
 			if (type(password) != 'string' || (password != '' && !backupcrypt.valid_password(password)))
 				return { error: 'invalid' };
 			let content = backupfile.create();
@@ -68,6 +68,8 @@ const methods = {
 		args: { weekly: false, host: '', share: '', dir: '', user: '', vers: '', keep: 0, encrypt: false, smb_password: '', key: '' },
 		call: function(req) {
 			let a = req.args, uci = cursor();
+			for (let k in [ 'host', 'share', 'dir', 'user', 'vers', 'smb_password', 'key' ])
+				a[k] ??= '';
 			let kept = job.settings(uci);
 			let clearing = a.host == '' && a.share == '' && a.user == '';
 			if (uci.get('tppeak', 'main', 'configured') != '1' || type(a.weekly) != 'bool' || type(a.encrypt) != 'bool' ||

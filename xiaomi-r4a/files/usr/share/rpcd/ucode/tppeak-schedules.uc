@@ -26,7 +26,7 @@ const methods = {
 			for (let p in parental.profiles(uci))
 				push(entries, {
 					kind: 'parental', id: p.id, name: p.name, enabled: p.enabled && length(p.pause) > 0, windows: p.pause,
-					active: p.paused
+					active: p.paused || p.manual
 				});
 
 			return { entries, time: now?.text ?? '', time_synced: synced };

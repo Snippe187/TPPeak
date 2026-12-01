@@ -22,7 +22,7 @@ export function parse_ping(text) {
 
 // kbit/s aus Bytes und Sekunden; null bei unbrauchbarer Zeit
 export function rate(bytes, seconds) {
-	if (type(bytes) not in [ 'int', 'double' ] || type(seconds) not in [ 'int', 'double' ] || bytes <= 0 || seconds <= 0)
+	if (!(type(bytes) in [ 'int', 'double' ]) || !(type(seconds) in [ 'int', 'double' ]) || bytes <= 0 || seconds <= 0)
 		return null;
 	return int(bytes * 8 / seconds / 1000);
 };
