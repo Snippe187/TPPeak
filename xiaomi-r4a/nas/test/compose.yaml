@@ -1,0 +1,11 @@
+# Schritt 1: Geräte-Backend in einem OpenWrt-Container testen. Kein Router nötig.
+# Keine Ports, keine erweiterten Rechte, kein Docker-Socket.
+services:
+  tppeak-test:
+    image: ghcr.io/openwrt/rootfs:x86_64-25.12.6
+    container_name: tppeak-test
+    command: ["/bin/sh", "-c", "/bin/sh /src/nas/test/backend-test.sh 2>&1 | tee /out/test.log"]
+    volumes:
+      - ../../:/src:ro
+      - ../out:/out
+    restart: "no"

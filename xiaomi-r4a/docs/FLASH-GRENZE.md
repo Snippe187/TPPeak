@@ -2,7 +2,7 @@
 
 Nicht der ganze Chip steht zur Verfügung: Bootloader, Funkkalibrierung und weitere Partitionen
 gehen ab. Das OpenWrt-Profil begrenzt das Image auf rund 14,5 MB (`IMAGE_SIZE`: 14848k, v2 14784k;
-Zweig 24.10, nur als Zusammenfassung gelesen, vor dem Build prüfen). Im Rest des Platzes liegt
+OpenWrt 25.12.6 `profiles.json`: v1 15204352, v2 15138816 Bytes). Im Rest des Platzes liegt
 auch das beschreibbare Overlay.
 
 ## Regeln

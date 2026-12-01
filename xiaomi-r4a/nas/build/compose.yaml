@@ -1,0 +1,15 @@
+# Schritt 2: Firmware-Image mit dem offiziellen OpenWrt ImageBuilder bauen. Nur bauen, nicht flashen.
+services:
+  tppeak-build:
+    image: ghcr.io/openwrt/imagebuilder:ramips-mt7621-v25.12.6
+    container_name: tppeak-build
+    # root nur innerhalb des Containers, damit er in den Ausgabeordner schreiben darf
+    user: "0:0"
+    command: ["/bin/sh", "-c", "/bin/sh /src/nas/build/run-build.sh 2>&1 | tee /out/build.log"]
+    environment:
+      # Revision v1 ist nur durch Hinweise belegt. Vor dem Flashen am Gerät bestätigen.
+      PROFILE: xiaomi_mi-router-4a-gigabit
+    volumes:
+      - ../../:/src:ro
+      - ../out:/out
+    restart: "no"

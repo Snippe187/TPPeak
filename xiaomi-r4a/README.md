@@ -51,9 +51,9 @@ Adresse: <http://127.0.0.1:8087>
 
 ## Bauen
 `build/build.sh` nutzt den OpenWrt ImageBuilder (Linux/WSL). Noch nie ausgeführt.
-Vorgesehen ist OpenWrt 25.12 (am 2026-12-01 aktuelle stabile Reihe laut downloads.openwrt.org: 25.12.6).
-Die Profildaten wurden nur im Zweig 24.10 nachgesehen und nur als Zusammenfassung gelesen:
-vor dem ersten Build in 25.12 prüfen, auch die Paketnamen.
+Vorgesehen ist OpenWrt 25.12.6 (am 2026-12-01 aktuell laut downloads.openwrt.org). Beide Profile sind in
+dessen `profiles.json` vorhanden. Ohne eigenen Linux-Rechner: [auf einem NAS mit Docker](nas/README.md).
+Die zusätzlichen Paketnamen sind noch nicht durch einen Build bestätigt.
 
 ## Installieren
 Noch nicht freigegeben. Reihenfolge, wenn es so weit ist:
@@ -70,3 +70,4 @@ sofort in einem vertrauenswürdigen Netz abschließen.
 - [Module nachrüsten](docs/MODULE.md)
 - [Flash-Grenze](docs/FLASH-GRENZE.md)
 - [Sicherheit](docs/SICHERHEIT.md)
+- [Testen und Bauen auf dem NAS](nas/README.md)
