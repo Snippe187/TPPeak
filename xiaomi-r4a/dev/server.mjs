@@ -45,7 +45,7 @@ function rpc([session, object, method, args]) {
     return [0, d ? { ok: true } : { error: 'invalid' }];
   }
   if (object === 'tppeak' && method === 'setup_apply') { info.configured = true; info.mode = args.mode; return [0, { ok: true }]; }
-  if (object === 'tppeak' && method === 'set_mode') { info.mode = args.mode; return [0, { ok: true }]; }
+  if (object === 'tppeak' && method === 'set_mode') { guest.enabled = false; info.mode = args.mode; return [0, { ok: true }]; }
   if (object === 'tppeak' && method === 'set_admin_password') return [0, { ok: true }];
   if (object === 'tppeak.radios' && method === 'get') {
     const time = new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
@@ -62,7 +62,7 @@ function rpc([session, object, method, args]) {
     if (r) r.enabled = args.enabled;
     return [0, r ? { ok: true } : { error: 'invalid' }];
   }
-  if (object === 'tppeak.guest' && method === 'get') return [0, { ...guest, available: info.mode === 'router' }];
+  if (object === 'tppeak.guest' && method === 'get') return [0, { ...guest, mode: info.mode }];
   if (object === 'tppeak.guest' && method === 'set') {
     Object.assign(guest, { enabled: args.enabled }, args.enabled ? { ssid: args.ssid, has_key: true } : {});
     return [0, { ok: true }];

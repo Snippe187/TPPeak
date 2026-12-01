@@ -29,7 +29,7 @@
 ## Repo
 Öffentlich. Keine Schlüssel, Passwörter, Sicherungen, echten MAC- oder IP-Daten.
 
-## Gastnetz (nur Router-Modus)
+## Gastnetz
 Eigene Bridge und Zone: Eingang und Weiterleitung abgelehnt, erlaubt sind DNS, DHCP und der Weg ins
 WAN ohne private IPv4-Netze. Der Schlüssel muss sich vom WLAN- und Admin-Passwort unterscheiden und
 wird nicht an die Oberfläche zurückgegeben.
@@ -64,3 +64,16 @@ Grenzen:
 - Die Sperre trennt nicht den Zugriff auf den Router selbst (Oberfläche, DNS) über Kabel.
 - Der Anwesenheitsverlauf ist personenbezogen: nur im RAM, nur mit Anmeldung abrufbar.
 - Am Gerät zu prüfen: wirkt der MAC-Filter, Format von `hostapd.*` `get_clients`, cron-Eintrag.
+
+### Gastnetz im Access-Point-Modus
+Das Gerät routet dann nur das Gast-Subnetz (`192.168.3.0/24`): eigenes DHCP (dnsmasq, nur für Gäste;
+`dhcp.lan` bleibt ignoriert, damit kein zweiter DHCP-Server im Heimnetz entsteht), Firewall mit
+NAT NUR für dieses Subnetz Richtung LAN, Gäste dürfen nicht in private Netze.
+- **Die Trennung hängt allein an der Firewall dieses Geräts.** Läuft sie nicht, kann Gästen der Weg ins
+  Heimnetz offenstehen (ohne NAT kommen Antworten meist nicht zurück, das ist aber kein Schutz).
+- Im AP-Modus ohne Gastnetz bleiben Firewall und dnsmasq aus, wie bisher. Mit Gastnetz werden sie
+  eingeschaltet; ohne Zone `lan` mit `input=ACCEPT` wird das abgelehnt, damit das Gerät erreichbar bleibt.
+- Nutzt das Heimnetz selbst `192.168.3.x`, wird das Gastnetz nicht eingeschaltet.
+- Beim Wechsel der Betriebsart werden die Gäste abgeschaltet und müssen neu eingeschaltet werden.
+- Am Gerät zu prüfen: dass Gäste weder Geräte im Heimnetz noch das Gerät selbst erreichen, dass
+  dnsmasq nur Gäste bedient, und die Reihenfolge beim Start nach einem Neustart.

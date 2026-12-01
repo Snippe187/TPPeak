@@ -43,8 +43,8 @@ export function apply(uci, mode) {
 		uci.delete('dhcp', 'lan', 'ignore');
 	}
 
-	if (mode == 'ap')
-		guestnet.disable(uci);
+	// Die Gastnetz-Regeln hängen von der Betriebsart ab: nach dem Wechsel neu einschalten
+	guestnet.disable(uci);
 
 	uci.set('network', bridge, 'ports', ports);
 	uci.set('tppeak', 'main', 'mode', mode);
@@ -52,8 +52,11 @@ export function apply(uci, mode) {
 	return true;
 };
 
-// Erst nach erfolgreichem Speichern aufrufen.
-export function set_services(mode) {
-	for (let service in ROUTER_SERVICES)
-		system([ `/etc/init.d/${service}`, mode == 'ap' ? 'disable' : 'enable' ]);
+// Erst nach erfolgreichem Speichern aufrufen. Ein Gastnetz im AP-Modus braucht Firewall (Trennung,
+// NAT) und dnsmasq (DHCP nur für Gäste, dhcp.lan bleibt ignoriert). odhcpd bleibt dort aus.
+export function set_services(mode, guest_active) {
+	for (let service in ROUTER_SERVICES) {
+		let wanted = mode != 'ap' || (guest_active && service != 'odhcpd');
+		system([ `/etc/init.d/${service}`, wanted ? 'enable' : 'disable' ]);
+	}
 };

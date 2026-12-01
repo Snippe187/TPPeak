@@ -50,6 +50,7 @@ EOF
 cat > /etc/config/firewall <<'EOF'
 config zone
 	option name 'lan'
+	option input 'ACCEPT'
 	list network 'lan'
 config zone
 	option name 'wan'
@@ -226,7 +227,41 @@ expect "Schlüssel erhalten" "$(uci -q get wireless.guest_radio1.key)" "$GKEY"
 expect "Wechsel zu Access Point" "$(rpc tppeak set_mode '{"mode":"ap"}')" '"ok":true'
 expect "Gast-WLAN dabei abgeschaltet (Band 1)" "$(uci -q get wireless.guest_radio0.disabled)" '1'
 expect "Gast-WLAN dabei abgeschaltet (Band 2)" "$(uci -q get wireless.guest_radio1.disabled)" '1'
-expect "im AP-Modus nicht einschaltbar" "$(rpc tppeak.guest set "$(guest true Gast '')")" 'router_only'
+
+echo "== Gastnetz im Access-Point-Modus"
+service_enabled() { ls /etc/rc.d/S*"$1" >/dev/null 2>&1 && echo an || echo aus; }
+lan_option() { uci -q get "firewall.@zone[0].$1" || echo fehlt; }
+expect "Router-Modus: kein NAT zum LAN" "$(lan_option masq_src)" 'fehlt'
+expect "AP ohne Gastnetz: Firewall aus" "$(service_enabled firewall)" 'aus'
+expect "Einschalten im AP-Modus" "$(rpc tppeak.guest set "$(guest true Gast '')")" '"ok":true'
+expect "Modus wird gemeldet" "$(rpc tppeak.guest get '{}')" '"mode":"ap"'
+expect "Gäste gehen über die LAN-Zone hinaus" "$(uci -q get firewall.tppeak_guest_wan.dest)" 'lan'
+expect "Sperre privater Netze Richtung LAN" "$(uci -q get firewall.tppeak_guest_private.dest)" 'lan'
+expect "Heimnetz-Bereich gesperrt" "$(uci -q get firewall.tppeak_guest_private.dest_ip)" '192.168.0.0/16'
+expect "Gast-Zone sperrt weiter den Zugriff aufs Gerät" "$(uci -q get firewall.tppeak_guest_zone.input)" 'REJECT'
+expect "NAT eingeschaltet" "$(lan_option masq)" '1'
+expect "NAT nur für das Gast-Subnetz" "$(lan_option masq_src)" '192.168.3.0/24'
+expect "LAN-Zone bleibt erreichbar" "$(lan_option input)" 'ACCEPT'
+expect "kein DHCP ins Heimnetz" "$(uci -q get dhcp.lan.ignore)" '1'
+expect "Firewall aktiviert" "$(service_enabled firewall)" 'an'
+expect "dnsmasq aktiviert" "$(service_enabled dnsmasq)" 'an'
+expect "odhcpd bleibt aus" "$(service_enabled odhcpd)" 'aus'
+uci set firewall.tppeak_guest_zone.device='br-guest'
+uci set firewall.@zone[0].device='br-lan'
+ruleset=$(fw4 print 2>/dev/null)
+uci revert firewall
+expect "fw4: Sperrregel im AP-Modus" "$ruleset" 'TPPeak-Guest-no-private'
+expect "fw4: Maskierung nur für Gäste" "$(echo "$ruleset" | grep masquerade)" '192.168.3.0/24'
+echo "$ruleset" | grep -E 'TPPeak-Guest-no-private|masquerade' | sed 's/^[[:space:]]*/      Regel: /'
+expect "Ausschalten im AP-Modus" "$(rpc tppeak.guest set "$(guest false '' '')")" '"ok":true'
+expect "NAT wieder entfernt" "$(lan_option masq_src)" 'fehlt'
+expect "NAT-Schalter wieder entfernt" "$(lan_option masq)" 'fehlt'
+expect "Firewall wieder aus" "$(service_enabled firewall)" 'aus'
+expect "dnsmasq wieder aus" "$(service_enabled dnsmasq)" 'aus'
+rpc tppeak.guest set "$(guest true Gast '')" >/dev/null
+expect "Wechsel auf Router schaltet Gäste ab" "$(rpc tppeak set_mode '{"mode":"router"}'; uci -q get wireless.guest_radio0.disabled)" '1'
+expect "und entfernt das NAT zum LAN" "$(lan_option masq_src)" 'fehlt'
+rpc tppeak set_mode '{"mode":"ap"}' >/dev/null
 
 echo "== Blacklist, Whitelist, Verlauf"
 M1='00:00:5e:00:53:01'; M2='00:00:5e:00:53:02'

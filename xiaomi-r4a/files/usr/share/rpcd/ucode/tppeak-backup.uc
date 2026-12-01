@@ -7,6 +7,7 @@ import { connect } from 'ubus';
 import * as v from 'tppeak.validate';
 import * as backupfile from 'tppeak.backupfile';
 import * as netmode from 'tppeak.netmode';
+import * as guestnet from 'tppeak.guestnet';
 import { reboot_later, set_root_password } from 'tppeak.system';
 
 const bus = connect();
@@ -14,7 +15,9 @@ const bus = connect();
 function apply(checked) {
 	if (!backupfile.write(checked.files))
 		return { error: 'backend' };
-	netmode.set_services(checked.mode);
+	// Enthält die Sicherung ein aktives Gastnetz, muss auch im AP-Modus die Firewall laufen,
+	// sonst wären die Gäste nicht vom Heimnetz getrennt.
+	netmode.set_services(checked.mode, guestnet.status(cursor()).enabled);
 	reboot_later();
 	return { ok: true, mode: checked.mode };
 }

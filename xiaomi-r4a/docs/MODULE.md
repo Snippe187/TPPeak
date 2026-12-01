@@ -18,7 +18,7 @@ Regeln: DOM nur über `h()`, jeder Text in DE und EN, keine externen Ressourcen.
 ## Reihenfolge (Vorschlag) und Abhängigkeiten
 | Schritt | Module | Hinweis |
 |---|---|---|
-| 1 | `radios`, `guest` | gebaut; offen: Gastnetz im AP-Modus (VLAN-Konzept). Zeitfenster-Baustein `timewindow.uc` für `parental` wiederverwenden |
+| 1 | `radios`, `guest` | gebaut. Zeitfenster-Baustein `timewindow.uc` für `parental` wiederverwenden |
 | 2 | `backup`, dann `update` | manuelle Sicherung gebaut; offen: wöchentlich, SMB, Verschlüsselung |
 | 3 | `security`, `netmap` | `devices` ausgebaut (WLAN-Clients, Verlauf im RAM): dieselbe Datenquelle nutzen |
 | 4 | `schedules`, `parental` | Whitelist/Blacklist hier mit durchsetzen |
