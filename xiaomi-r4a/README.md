@@ -8,6 +8,10 @@ Ziel: OpenWrt `ramips/mt7621`.
 WLAN-Treibern: `xiaomi_mi-router-4a-gigabit` und `xiaomi_mi-router-4a-gigabit-v2`.
 Ein falsches Image kann das Gerät unbrauchbar machen.
 
+Stand 2026-12-01 für das vorgesehene Gerät: Hinweise auf **v1** (die Original-Firmware meldet für 5 GHz
+einen MT7612). Flash-Chip und Partitionen sind noch **nicht** am Gerät ausgelesen. Vor dem Flashen
+per Shell bestätigen.
+
 ## Status (2026-12-01)
 Grundgerüst. Die Oberfläche läuft mit dem Entwicklungsserver (simuliertes Backend).
 **Nicht getestet:** ucode-Backend, uci-defaults, Build-Skript, alles auf echter Hardware.
