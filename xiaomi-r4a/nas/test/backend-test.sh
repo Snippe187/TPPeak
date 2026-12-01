@@ -163,6 +163,8 @@ expect "gleiche Uhrzeiten abgelehnt" "$(rpc tppeak.radios set_schedule "$(sched 
 expect "Plan ohne Fenster abgelehnt" "$(rpc tppeak.radios set_schedule "$(sched radio1 true '')")" 'invalid'
 expect "unbekanntes Funkmodul abgelehnt" "$(rpc tppeak.radios set_schedule "$(sched radio9 true '"1 01:00-02:00"')")" 'invalid'
 expect "Plan speichern" "$(rpc tppeak.radios set_schedule "$(sched radio1 true '"1234567 23:00-06:00"')")" '"ok":true'
+expect "Übersicht nennt den WLAN-Plan" "$(rpc tppeak.schedules get '{}' | tr -d ' ')" '"kind":"radio"'
+expect "Übersicht nennt das Zeitfenster" "$(rpc tppeak.schedules get '{}')" '1234567 23:00-06:00'
 expect "Fenster gespeichert" "$(uci -q get tppeak.sched_radio1.window)" '23:00-06:00'
 expect "ohne bestätigte Uhrzeit schaltet nichts" "$(rpc tppeak.radios tick '{}')" '"changed":false'
 expect "Zeitzone setzen" "$(rpc tppeak.radios set_timezone '{"zone":"Europe/Berlin"}')" '"ok":true'
@@ -543,6 +545,7 @@ echo "== Kindersicherung"
 prof() { printf '{"id":"%s","name":"%s","enabled":%s,"macs":[%s],"categories":[%s],"domains":[%s],"pause":[%s]}\n' "$1" "$2" "$3" "$4" "$5" "$6" "$7"; }
 K1='00:00:5e:00:53:61'; K2='00:00:5e:00:53:62'
 keep=$SID; SID=$NONE
+expect "Zeitpläne ohne Anmeldung gesperrt" "$(rpc tppeak.schedules get '{}')" '-32002'
 expect "Kindersicherung ohne Anmeldung gesperrt" "$(rpc tppeak.parental get '{}')" '-32002'
 SID=$keep
 expect "AP-Modus: Profil nicht möglich" "$(rpc tppeak.parental set_profile "$(prof '' Kind true "\"$K1\"" '' '' '')")" 'router_only'
@@ -582,6 +585,8 @@ expect "fw4 prüft die Menge" "$ruleset" '@tppeak_kids_p1_4'
 expect "fw4 prüft das Gerät" "$ruleset" "$K1"
 echo "$ruleset" | grep -E 'tppeak_kids_p1_4|TPPeak-Kids' | head -6 | sed 's/^[[:space:]]*/      Regel: /'
 expect "von Hand pausieren" "$(rpc tppeak.parental set_pause '{"id":"profile_1","paused":true}')" '"ok":true'
+expect "Übersicht nennt die Kindersicherung als aktiv" "$(rpc tppeak.schedules get '{}' | tr -d ' ')" '"kind":"parental"'
+expect "Übersicht zeigt die Pause als aktiv" "$(rpc tppeak.schedules get '{}' | tr -d ' ')" '"active":true'
 expect "Pause-Regel vorhanden" "$(uci -q get firewall.tppeak_kids_p1_pause.src_mac)" "$K1"
 expect "Pause sperrt Richtung Internet" "$(uci -q get firewall.tppeak_kids_p1_pause.dest)" 'wan'
 uci set firewall.@zone[0].device='br-lan'

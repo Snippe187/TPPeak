@@ -64,6 +64,13 @@ function rpc([session, object, method, args]) {
     const time = new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
     return [0, { radios, time, time_synced: true, zone, zones: ['Europe/Berlin', 'Europe/London', 'Europe/Athens', 'UTC'] }];
   }
+  if (object === 'tppeak.schedules' && method === 'get') {
+    const time = new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+    return [0, { time, time_synced: true, entries: [
+      ...radios.map((r) => ({ kind: 'radio', id: r.id, name: r.band, enabled: r.schedule.enabled && r.schedule.windows.length > 0, windows: r.schedule.windows, active: r.schedule.holding })),
+      ...parental.profiles.map((p) => ({ kind: 'parental', id: p.id, name: p.name, enabled: p.enabled && p.pause.length > 0, windows: p.pause, active: p.paused })),
+    ] }];
+  }
   if (object === 'tppeak.radios' && method === 'set_schedule') {
     const r = radios.find((x) => x.id === args.radio);
     if (r) Object.assign(r.schedule, { enabled: args.enabled, windows: args.windows });

@@ -43,7 +43,7 @@ Zähler des WAN-Ports bei Hardware-Offloading stimmen.
 | 10 | `adblock` | Werbe-/Tracker-Blocker (DNS, Hosts-Listen, Ausnahmen) | gebaut; im Container getestet; wirkt nur bei Geräten mit diesem Gerät als DNS-Server |
 | 11 | `parental` | Kindersicherung: Profile, Internet-Pause nach Zeitplan und von Hand, Webseiten-/Kategorie-Sperren, Erwachsenenfilter über Familien-DNS | gebaut, nur Router-Modus; im Container getestet |
 | 12 | `netmap` | Netzwerkkarte | gebaut (SVG, aktualisiert alle 5 s); im Container getestet |
-| 13 | `schedules` | Zeitpläne | Baustein gebaut und in `radios` und `parental` genutzt; eigene Übersichtsseite fehlt |
+| 13 | `schedules` | Zeitpläne | Baustein gebaut und in `radios` und `parental` genutzt; Übersichtsseite (nur Anzeige) gebaut, Backend im Container getestet |
 | 14 | `security` | Hinweise bei unbekannten Geräten und vielen SSH-Fehl-Anmeldungen, Symbol in der Kopfzeile | gebaut; im Container getestet; Fehl-Logins der Weboberfläche werden nicht erfasst |
 | 15 | `speedtest` | Speedtest mit Verlauf | geplant |
 | 16 | `backup` | Sicherung, wöchentlich, auch SMB | Grundgerüst (manuell; wöchentlich, SMB, Verschlüsselung fehlen) |

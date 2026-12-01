@@ -13,7 +13,7 @@ import windowStrings from '../files/www/tppeak/js/i18n/windows.js';
 import { checkSetup } from '../files/www/tppeak/js/core/validate.js';
 import { cpuPercent, memoryPercent, bitRate, niceMax, formatRate, formatDuration } from '../files/www/tppeak/js/core/metrics.js';
 import { timeline } from '../files/www/tppeak/js/core/presence.js';
-import { encodeWindow, decodeWindow } from '../files/www/tppeak/js/core/schedule.js';
+import { encodeWindow, decodeWindow, formatDays } from '../files/www/tppeak/js/core/schedule.js';
 import { validIpv4, validMac } from '../files/www/tppeak/js/core/validate.js';
 import { groupOf, groupDevices, layout } from '../files/www/tppeak/js/core/netmap.js';
 import { buildMatrix } from '../files/www/tppeak/js/core/qr.js';
@@ -177,4 +177,13 @@ test('QR-Code: eingebundene Bibliothek ist unverändert und die Matrix ist stimm
   // Zeitmuster: abwechselnd dunkel/hell zwischen den Suchmustern
   for (let i = 8; i < m.size - 8; i++) { assert.equal(m.dark(6, i), i % 2 === 0); assert.equal(m.dark(i, 6), i % 2 === 0); }
   assert.equal(buildMatrix(qrcode, 'x'.repeat(5000)), null, 'zu lange Texte werden abgelehnt');
+});
+
+test('Zeitpläne: Tage als Kurztext', () => {
+  const names = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+  assert.equal(formatDays([1, 2, 3, 4, 5], names), 'Mo–Fr');
+  assert.equal(formatDays([6, 7], names), 'Sa, So');
+  assert.equal(formatDays([1, 3, 4, 5, 7], names), 'Mo, Mi–Fr, So');
+  assert.equal(formatDays([5, 1, 1], names), 'Mo, Fr');
+  assert.equal(formatDays([1, 2, 3, 4, 5, 6, 7], names), null);
 });
