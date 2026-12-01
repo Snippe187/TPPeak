@@ -1,0 +1,46 @@
+// node --test tests/
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
+import modules from '../files/www/tppeak/js/modules/registry.js';
+import core from '../files/www/tppeak/js/i18n/core.js';
+import wizard from '../files/www/tppeak/js/setup/wizard.js';
+import { checkSetup } from '../files/www/tppeak/js/core/validate.js';
+
+const www = fileURLToPath(new URL('../files/www/tppeak', import.meta.url));
+const walk = (dir) => readdirSync(dir, { withFileTypes: true })
+  .flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]));
+
+test('Deutsch und Englisch haben dieselben Schlüssel', () => {
+  for (const s of [core, wizard.strings, ...modules.map((m) => m.strings)])
+    assert.deepEqual(Object.keys(s.de).sort(), Object.keys(s.en).sort());
+});
+
+test('jeder Modulordner ist registriert, Anforderungen 3-19 sind abgedeckt', () => {
+  assert.deepEqual(modules.map((m) => m.id).sort(), readdirSync(join(www, 'js/modules'), { withFileTypes: true })
+    .filter((e) => e.isDirectory()).map((e) => e.name).sort());
+  const reqs = new Set(modules.map((m) => m.req));
+  for (let n = 3; n <= 19; n++) assert.ok(reqs.has(n), `Anforderung ${n} fehlt`);
+});
+
+test('kein innerHTML und Verwandte (fremde Gerätenamen)', () => {
+  for (const f of walk(www).filter((f) => f.endsWith('.js')))
+    assert.doesNotMatch(readFileSync(f, 'utf8'), /innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(/, f);
+});
+
+test('Prüfung des Assistenten', () => {
+  const ok = { mode: 'ap', hostname: 'tppeak', country: 'DE', ssid: 'Beispiel', wifi_key: 'x'.repeat(12), admin_password: 'y'.repeat(12) };
+  assert.equal(checkSetup(ok), null);
+  assert.equal(checkSetup({ ...ok, admin_password: ok.wifi_key }), 'setup.err_same');
+  assert.equal(checkSetup({ ...ok, hostname: 'a b' }), 'setup.err_hostname');
+  assert.equal(checkSetup({ ...ok, ssid: 'ä'.repeat(17) }), 'setup.err_ssid');
+  assert.equal(checkSetup({ ...ok, wifi_key: 'kurz' }), 'setup.err_wifi_key');
+});
+
+test('Oberfläche bleibt unter dem Flash-Budget von 300 KiB', () => {
+  const size = walk(www).reduce((n, f) => n + statSync(f).size, 0);
+  console.log(`# UI unkomprimiert: ${(size / 1024).toFixed(1)} KiB`);
+  assert.ok(size < 300 * 1024);
+});
