@@ -20,6 +20,14 @@ export default {
       holding: 'gerade durch den Zeitplan aus',
       channel: 'Funkkanal', channel_auto: 'automatisch', channel_saved: 'Kanal gespeichert. Das WLAN wird neu geladen.',
       channel_help: 'Nur Kanäle ohne Radarpause (DFS) und ohne Länderbeschränkung stehen zur Auswahl. Bei Mesh und Roaming sollten alle Geräte auf demselben Kanal sein.',
+      scan: 'Umgebung scannen', scanning: 'Scan läuft, das dauert einige Sekunden …',
+      scan_confirm: 'Der Scan sucht die WLANs der Nachbarn. Währenddessen kann das WLAN auf diesem Band einige Sekunden stocken. Jetzt scannen?',
+      scan_result: 'Scan vom {date}: {n} fremde Netze gefunden.', scan_none: 'Keine fremden Netze gefunden.',
+      scan_recommend: 'Empfehlung: Kanal {channel} (am wenigsten belegt).', scan_apply: 'Kanal übernehmen',
+      scan_channel: 'Kanal', scan_networks: 'Netze', scan_signal: 'Stärkstes Signal', scan_dbm: '{n} dBm',
+      scan_note: 'Es zählen nur Kanal und Signalstärke fremder Netze; Namen und Adressen der Nachbarn werden weder angezeigt noch gespeichert. Die Empfehlung ist eine Näherung (Überlappung bei 2,4 GHz berücksichtigt); die Umgebung ändert sich.',
+      scan_err_unavailable: 'Das Image enthält die Scan-Funktion nicht (rpcd-mod-iwinfo).', scan_err_no_interface: 'Auf diesem Band läuft kein WLAN, das scannen könnte.',
+      scan_err_scan_failed: 'Der Scan ist fehlgeschlagen.', scan_busy: 'Es läuft bereits ein Scan.', scan_radio_off: 'Das Band ist ausgeschaltet.',
       err_window: 'Jedes Zeitfenster braucht mindestens einen Tag und zwei verschiedene Uhrzeiten.',
       err_empty: 'Zum Einschalten des Zeitplans braucht es mindestens ein Zeitfenster.',
       confirm_all: 'Beide Bänder haben jetzt einen Zeitplan. Überschneiden sich die Fenster, ist das Gerät in dieser Zeit nur per Kabel erreichbar. Speichern?',
@@ -36,6 +44,14 @@ export default {
       holding: 'currently off due to schedule',
       channel: 'Channel', channel_auto: 'automatic', channel_saved: 'Channel saved. Wi-Fi is reloading.',
       channel_help: 'Only channels without radar pause (DFS) and without country restrictions are offered. For mesh and roaming all devices should use the same channel.',
+      scan: 'Scan surroundings', scanning: 'Scanning, this takes a few seconds …',
+      scan_confirm: 'The scan looks for your neighbours’ Wi-Fi networks. Wi-Fi on this band may stall for a few seconds meanwhile. Scan now?',
+      scan_result: 'Scan from {date}: {n} foreign networks found.', scan_none: 'No foreign networks found.',
+      scan_recommend: 'Recommendation: channel {channel} (least busy).', scan_apply: 'Use this channel',
+      scan_channel: 'Channel', scan_networks: 'Networks', scan_signal: 'Strongest signal', scan_dbm: '{n} dBm',
+      scan_note: 'Only channel and signal strength of foreign networks count; neighbours’ names and addresses are neither shown nor stored. The recommendation is an approximation (2.4 GHz overlap is considered); surroundings change.',
+      scan_err_unavailable: 'The image does not contain the scan function (rpcd-mod-iwinfo).', scan_err_no_interface: 'No Wi-Fi is running on this band that could scan.',
+      scan_err_scan_failed: 'The scan failed.', scan_busy: 'A scan is already running.', scan_radio_off: 'The band is switched off.',
       err_window: 'Every window needs at least one day and two different times.',
       err_empty: 'The schedule needs at least one window.',
       confirm_all: 'Both bands now have a schedule. Where the windows overlap, the device is reachable by cable only. Save?',
@@ -93,17 +109,66 @@ export default {
         h('div', { class: 'row' }, h('button', { class: 'primary' }, t('radios.save')))));
     };
 
-    const channelPicker = (radio) => (radio.channels?.length ? h('div', {},
-      h('label', {}, t('radios.channel'), h('select', {
-        onchange: async (e) => {
-          try {
-            await api.call('tppeak.radios', 'set_channel', { radio: radio.id, channel: e.target.value });
-            message.textContent = t('radios.channel_saved');
-            await load();
-          } catch (err) { message.textContent = errorText(err); await load(); }
-        },
-      }, ['auto', ...radio.channels].map((c) => h('option', { value: c, selected: c === radio.channel }, c === 'auto' ? t('radios.channel_auto') : c)))),
-      h('p', { class: 'hint' }, t('radios.channel_help'))) : '');
+    const channelPicker = (radio) => {
+      if (!radio.channels?.length) return '';
+      const box = h('div');
+      let timer = null;
+      const show = (state) => {
+        const r = state?.result;
+        if (state?.running) { box.replaceChildren(h('p', { class: 'hint' }, t('radios.scanning'))); return; }
+        if (!r) { box.replaceChildren(); return; }
+        if (r.error) { box.replaceChildren(h('p', { class: 'error', role: 'alert' }, t(`radios.scan_err_${r.error}`))); return; }
+        const rows = [...new Set([...radio.channels, ...Object.keys(r.channels)])].sort((a, b) => a - b);
+        box.replaceChildren(
+          h('p', {}, r.total ? t('radios.scan_result', { date: new Date(r.time * 1000).toLocaleString(), n: r.total }) : t('radios.scan_none')),
+          h('table', {},
+            h('thead', {}, h('tr', {}, ['scan_channel', 'scan_networks', 'scan_signal'].map((c) => h('th', {}, t(`radios.${c}`))))),
+            h('tbody', {}, rows.map((c) => {
+              const seen = r.channels[c];
+              const mark = c === r.recommended;
+              return h('tr', { class: mark ? 'recommended' : '' }, h('td', {}, mark ? `${c} ★` : c), h('td', {}, seen ? seen.count : 0),
+                h('td', {}, seen ? t('radios.scan_dbm', { n: seen.strongest }) : '–'));
+            }))),
+          r.recommended ? h('div', { class: 'row' }, h('span', {}, t('radios.scan_recommend', { channel: r.recommended })),
+            r.recommended !== radio.channel ? h('button', { type: 'button', onclick: async () => {
+              try {
+                await api.call('tppeak.radios', 'set_channel', { radio: radio.id, channel: r.recommended });
+                message.textContent = t('radios.channel_saved');
+                await load();
+              } catch (err) { message.textContent = errorText(err); }
+            } }, t('radios.scan_apply')) : '') : '',
+          h('p', { class: 'hint' }, t('radios.scan_note')));
+      };
+      const poll = async () => {
+        timer = null;
+        let state = null;
+        try { state = await api.call('tppeak.radios', 'scan_get', { radio: radio.id }); } catch { return; }
+        show(state);
+        if (state.running && box.isConnected) timer = setTimeout(poll, 2000);
+      };
+      const start = async () => {
+        if (!confirm(t('radios.scan_confirm'))) return;
+        try {
+          await api.call('tppeak.radios', 'scan', { radio: radio.id });
+          clearTimeout(timer);
+          show({ running: true });
+          timer = setTimeout(poll, 2000);
+        } catch (e) { message.textContent = e.code === 'radio_off' ? t('radios.scan_radio_off') : e.code === 'busy' ? t('radios.scan_busy') : errorText(e); }
+      };
+      poll();
+      return h('div', {},
+        h('label', {}, t('radios.channel'), h('select', {
+          onchange: async (e) => {
+            try {
+              await api.call('tppeak.radios', 'set_channel', { radio: radio.id, channel: e.target.value });
+              message.textContent = t('radios.channel_saved');
+              await load();
+            } catch (err) { message.textContent = errorText(err); await load(); }
+          },
+        }, ['auto', ...radio.channels].map((c) => h('option', { value: c, selected: c === radio.channel }, c === 'auto' ? t('radios.channel_auto') : c)))),
+        h('p', { class: 'hint' }, t('radios.channel_help')),
+        h('button', { type: 'button', disabled: !radio.enabled, onclick: start }, t('radios.scan')), box);
+    };
 
     function draw() {
       const zone = h('select', {

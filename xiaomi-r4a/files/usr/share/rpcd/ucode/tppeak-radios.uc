@@ -7,15 +7,13 @@ import * as clock from 'tppeak.clock';
 import * as timewindow from 'tppeak.timewindow';
 import * as schedule from 'tppeak.radioschedule';
 import { ZONES } from 'tppeak.zones';
+import { CHANNELS } from 'tppeak.channels';
+import * as chanscan from 'tppeak.chanscan';
+import { readfile } from 'fs';
 
 const MAX_WINDOWS = 4;
 
-// Wählbare Funkkanäle: nur solche, die in allen Ländern der Länderliste erlaubt sind. Keine DFS-Kanäle (Radarerkennung,
-// Pausen) und keine Kanäle, die nur in manchen Ländern gelten. "auto" überlässt die Wahl dem Gerät.
-const CHANNELS = {
-	'2g': [ '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11' ],
-	'5g': [ '36', '40', '44', '48' ]
-};
+const SCAN_SCRIPT = '/usr/libexec/tppeak/channel-scan.uc';
 
 function radios(uci) {
 	let list = [];
@@ -107,6 +105,35 @@ const methods = {
 			return { ok: true };
 		}
 	},
+	// Umgebung scannen (Hintergrundprozess). Während des Scans kann das WLAN auf diesem Band kurz stocken.
+	scan: {
+		args: { radio: '' },
+		call: function(req) {
+			let uci = cursor(), radio = filter(radios(uci), (r) => r.id == req.args.radio)[0];
+			if (!configured(uci) || !radio || !length(radio.channels))
+				return { error: 'invalid' };
+			if (!radio.enabled)
+				return { error: 'radio_off' };
+			if (chanscan.running())
+				return { error: 'busy' };
+			system(`(ucode ${SCAN_SCRIPT} ${radio.id} >/dev/null 2>&1 &)`);   // Funkmodul ist gegen die uci-Liste geprüft
+			return { ok: true };
+		}
+	},
+
+	scan_get: {
+		args: { radio: '' },
+		call: function(req) {
+			let uci = cursor(), radio = filter(radios(uci), (r) => r.id == req.args.radio)[0];
+			if (!radio)
+				return { error: 'invalid' };
+			let result = null;
+			try { result = json(readfile(chanscan.result_path(radio.id)) ?? 'null'); }
+			catch (e) { result = null; }
+			return { running: chanscan.running(), result };
+		}
+	},
+
 	set_channel: {
 		args: { radio: '', channel: '' },
 		call: function(req) {

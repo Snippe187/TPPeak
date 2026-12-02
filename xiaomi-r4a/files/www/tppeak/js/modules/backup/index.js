@@ -196,13 +196,13 @@ export default {
     };
     const run = async () => {
       try {
-        const res = await api.call('tppeak.backup', 'run');
-        message.textContent = res.error === 'busy' ? t('backup.busy') : t('backup.started');
+        await api.call('tppeak.backup', 'run');
+        message.textContent = t('backup.started');
         data.running = true;
         drawStatus();
         clearTimeout(timer);
         timer = setTimeout(refresh, 3000);
-      } catch (e) { message.textContent = errorText(e); }
+      } catch (e) { message.textContent = e.code === 'busy' ? t('backup.busy') : errorText(e); }
     };
     const clear = async () => {
       if (!confirm(t('backup.confirm_clear'))) return;

@@ -67,13 +67,13 @@ export default {
     };
     const begin = async () => {
       try {
-        const res = await api.call('tppeak.speedtest', 'start');
-        if (res.error === 'busy') message.textContent = t('speedtest.busy');
+        await api.call('tppeak.speedtest', 'start');
+        message.textContent = '';
         data.running = true;
         draw();
         clearTimeout(timer);
         timer = setTimeout(refresh, 3000);
-      } catch (e) { message.textContent = errorText(e); }
+      } catch (e) { message.textContent = e.code === 'busy' ? t('speedtest.busy') : errorText(e); }
     };
 
     root.append(

@@ -25,3 +25,5 @@ kmod-fs-cifs
 cifsmount
 # TPPeak-Geräte im Netzwerk: mDNS-Dienst (19 KB)
 umdns
+# WLAN-Umgebung scannen (Funkkanal-Empfehlung): ubus-Objekt iwinfo (8 KB)
+rpcd-mod-iwinfo

@@ -184,6 +184,29 @@ expect "abgelehnte Kanäle ändern nichts" "$(uci -q get wireless.radio0.channel
 expect "5-GHz-Kanal 44 setzen" "$(rpc tppeak.radios set_channel '{"radio":"radio1","channel":"44"}')" '"ok":true'
 expect "automatisch wählen" "$(rpc tppeak.radios set_channel '{"radio":"radio0","channel":"auto"}')" '"ok":true'
 expect "automatisch gespeichert" "$(uci -q get wireless.radio0.channel)" 'auto'
+cat > /tmp/chanscan-test.uc <<'EOS'
+import * as s from 'tppeak.chanscan';
+let results = [
+	{ ssid: 'a', bssid: '00:00:5e:00:53:a1', channel: 1, signal: -40 }, { ssid: 'b', bssid: '00:00:5e:00:53:a2', channel: 1, signal: -70 },
+	{ ssid: 'c', bssid: '00:00:5e:00:53:a3', channel: 6, signal: -50 }, { ssid: 'eigenes', bssid: '00:00:5E:00:53:FF', channel: 11, signal: -30 },
+	{ ssid: 'kaputt', channel: 'x', signal: -50 }
+];
+let sum = s.summarize(results, [ '00:00:5e:00:53:ff' ], '2g');
+let five = s.summarize([ { bssid: '00:00:5e:00:53:b1', channel: 36, signal: -30 }, { bssid: '00:00:5e:00:53:b2', channel: 44, signal: -60 } ], [], '5g');
+printf('%J', [
+	sum.total, sum.channels['1'].count, sum.channels['1'].strongest, s.recommend(sum.aps, [ '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11' ], '2g').channel,
+	s.recommend(five.aps, [ '36', '40', '44', '48' ], '5g').channel, s.recommend([], [ '1', '6', '11' ], '2g').channel,
+	s.overlap('2g', 1, 3), s.overlap('2g', 1, 6), s.overlap('5g', 36, 40), s.overlap('5g', 36, 36), s.weight(-50), s.weight(-10), s.weight(-120), s.weight('x')
+]);
+EOS
+expect "Kanal-Auswertung (Zählung, eigenes Netz ausgenommen, Empfehlung, Überlappung)" "$(ucode /tmp/chanscan-test.uc | tr -d ' \n\t')" '[3,2,-40,"11","40","1",60,0,0,100,50,80,0,0]'
+expect "Scan ohne Anmeldung gesperrt" "$(keep=$SID; SID=$NONE; rpc tppeak.radios scan '{"radio":"radio0"}'; SID=$keep)" '-32002'
+expect "Scan: unbekanntes Funkmodul abgelehnt" "$(rpc tppeak.radios scan '{"radio":"radio9"}')" 'invalid'
+expect "Scan: Funkmodul mit Befehlszeichen abgelehnt" "$(rpc tppeak.radios scan '{"radio":"radio0; reboot"}')" 'invalid'
+expect "Scan starten" "$(rpc tppeak.radios scan '{"radio":"radio0"}')" '"ok":true'
+i=0; sleep 1; while [ -e /tmp/tppeak/chanscan.running ] && [ "$i" -lt 60 ]; do sleep 1; i=$((i + 1)); done
+expect "Scan läuft danach nicht mehr" "$(rpc tppeak.radios scan_get '{"radio":"radio0"}' | tr -d ' \n\t')" '"running":false'
+if rpc tppeak.radios scan_get '{"radio":"radio0"}' | tr -d ' \n\t' | grep -q '"error":"[a-z_]*"'; then pass "ohne Funkgerät meldet der Scan einen Fehler (kein Absturz)"; else fail "ohne Funkgerät meldet der Scan einen Fehler (kein Absturz)" "$(rpc tppeak.radios scan_get '{"radio":"radio0"}')"; fi
 expect "Zeitzone setzen" "$(rpc tppeak.radios set_timezone '{"zone":"Europe/Berlin"}')" '"ok":true'
 expect "Zeitzone gespeichert" "$(uci -q get system.@system[0].timezone)" 'CET-1CEST'
 expect "fremde Zeitzone abgelehnt" "$(rpc tppeak.radios set_timezone '{"zone":"x"}')" 'invalid'

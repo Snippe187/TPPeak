@@ -23,6 +23,7 @@ let allowOnly = false;
 const wg = { enabled: false, port: 51820, endpoint: '', mgmt: false, peers: [] };
 const parental = { profiles: [] };
 const speedtest = { results: [], finish: 0 };
+const scanState = { results: {}, finish: 0 };
 const systemState = { hostname: 'tppeak' };
 const updateState = { auto: false, finish: 0, checked: 0, state: null, latest: null, released: null, url: null, notes: '', error: null };
 const peersState = { announce: true, peers: [], updated: 0, finish: 0 };
@@ -135,6 +136,22 @@ function rpc([session, object, method, args]) {
     const r = radios.find((x) => x.id === args.radio);
     if (r) Object.assign(r.schedule, { enabled: args.enabled, windows: args.windows });
     return [0, r ? { ok: true } : { error: 'invalid' }];
+  }
+  if (object === 'tppeak.radios' && method === 'scan') {
+    if (scanState.finish > 0) return [0, { error: 'busy' }];
+    scanState.finish = Date.now() + 3500;
+    return [0, { ok: true }];
+  }
+  if (object === 'tppeak.radios' && method === 'scan_get') {
+    const r = radios.find((x) => x.id === args.radio);
+    if (!r) return [0, { error: 'invalid' }];
+    if (scanState.finish && Date.now() >= scanState.finish) {
+      scanState.finish = 0;
+      scanState.results[args.radio] = r.band === '2g'
+        ? { time: Math.floor(Date.now() / 1000), radio: r.id, band: '2g', error: null, total: 9, recommended: '11', channels: { 1: { count: 3, strongest: -48 }, 6: { count: 4, strongest: -55 }, 7: { count: 1, strongest: -80 }, 9: { count: 1, strongest: -72 } } }
+        : { time: Math.floor(Date.now() / 1000), radio: r.id, band: '5g', error: null, total: 3, recommended: '40', channels: { 36: { count: 2, strongest: -60 }, 44: { count: 1, strongest: -75 }, 100: { count: 1, strongest: -82 } } };
+    }
+    return [0, { running: scanState.finish > 0, result: scanState.results[args.radio] ?? null }];
   }
   if (object === 'tppeak.radios' && method === 'set_channel') {
     const r = radios.find((x) => x.id === args.radio);

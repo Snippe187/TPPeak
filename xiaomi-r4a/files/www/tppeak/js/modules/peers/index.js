@@ -76,13 +76,13 @@ export default {
     };
     const start = async () => {
       try {
-        const res = await api.call('tppeak.peers', 'scan');
-        message.textContent = res.error === 'busy' ? t('peers.busy') : '';
+        await api.call('tppeak.peers', 'scan');
+        message.textContent = '';
         data.running = true;
         draw();
         clearTimeout(timer);
         timer = setTimeout(refresh, 2000);
-      } catch (e) { message.textContent = errorText(e); }
+      } catch (e) { message.textContent = e.code === 'busy' ? t('peers.busy') : errorText(e); }
     };
     announce.addEventListener('change', async () => {
       try {

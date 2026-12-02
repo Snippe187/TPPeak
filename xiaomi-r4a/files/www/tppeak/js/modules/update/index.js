@@ -70,13 +70,13 @@ export default {
     };
     const start = async () => {
       try {
-        const res = await api.call('tppeak.update', 'check');
-        message.textContent = res.error === 'busy' ? t('update.busy') : '';
+        await api.call('tppeak.update', 'check');
+        message.textContent = '';
         data.running = true;
         draw();
         clearTimeout(timer);
         timer = setTimeout(refresh, 2000);
-      } catch (e) { message.textContent = errorText(e); }
+      } catch (e) { message.textContent = e.code === 'busy' ? t('update.busy') : errorText(e); }
     };
     auto.addEventListener('change', async () => {
       try {

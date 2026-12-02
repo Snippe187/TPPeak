@@ -251,3 +251,15 @@ Grenzen: Das Gerät läuft im Heimnetz über **HTTP**. Deshalb gibt es **keinen 
 keine Push-Nachrichten, und manche Browser bieten die Installation nicht von sich aus an (das Hinzufügen zum Startbildschirm geht
 trotzdem). Eine native Android- oder iOS-App ist damit **nicht** gebaut; sie wäre ein eigenes Vorhaben. Die Symbole sind aus dem Logo
 gerendert; die Größe der Oberfläche liegt bei etwa 293 KiB von 300 KiB Budget (siehe Test), neue Bilder oder Module brauchen Platz.
+
+### Umgebungs-Scan und Kanalempfehlung
+`tppeak.radios scan` startet `/usr/libexec/tppeak/channel-scan.uc <Funkmodul>` als eigenen Prozess (das Funkmodul wird gegen die
+uci-Liste geprüft, nie als freie Eingabe in einen Befehl gesetzt). Der Prozess fragt über das ubus-Objekt `iwinfo` (Paket
+`rpcd-mod-iwinfo`) einen Scan über die erste Schnittstelle des Funkmoduls ab, rechnet die eigenen Netze (Adressen der eigenen
+Schnittstellen) heraus und bewertet jeden wählbaren Kanal: Summe über alle fremden Netze aus Signal (dBm, -20 → 80, -100 → 0)
+mal Überlappung (2,4 GHz: 100 % − 20 % je Kanalabstand, ab 5 Kanälen keine; 5 GHz: nur derselbe Kanal). Der niedrigste Wert
+gewinnt; bei Gleichstand zuerst 1, 6, 11 (2,4 GHz). Gespeichert werden nur Kanal, Anzahl und stärkstes Signal je Kanal in
+`/tmp/tppeak/chanscan-<Funkmodul>.json` (Arbeitsspeicher), keine Namen und keine Adressen der Nachbarn.
+Grenzen: Der Scan kann das WLAN auf dem Band einige Sekunden stocken lassen (die Oberfläche fragt vorher nach). Es werden nur die
+wählbaren Kanäle empfohlen (ohne DFS). Die Bewertung ist eine Näherung (keine Kanalbreiten über 20 MHz, keine Datenlast der
+Nachbarn). Am Router noch nicht getestet.
