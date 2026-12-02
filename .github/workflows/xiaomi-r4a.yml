@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    paths: ['xiaomi-r4a/**', 'tp-link-wa850re/**', 'docs/**', 'tests/**', '*.md', 'LICENSE', '.github/**']
+    paths: ['xiaomi-r4a/**', 'tp-link-wa850re/**', 'tppeak-android/**', 'docs/**', 'tests/**', '*.md', 'LICENSE', '.github/**']
   pull_request:
-    paths: ['xiaomi-r4a/**', 'tp-link-wa850re/**', 'docs/**', 'tests/**', '*.md', 'LICENSE', '.github/**']
+    paths: ['xiaomi-r4a/**', 'tp-link-wa850re/**', 'tppeak-android/**', 'docs/**', 'tests/**', '*.md', 'LICENSE', '.github/**']
   workflow_dispatch:
 
 permissions:
@@ -33,6 +33,20 @@ jobs:
         with:
           node-version: 24
       - run: node --test tests/docs.test.mjs
+
+  android:
+    name: Android-App
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      # Baut nur zur Prüfung; die APK wird bewusst nicht hochgeladen.
+      - run: sh ./gradlew --no-daemon testDebugUnitTest assembleDebug
+        working-directory: tppeak-android
 
   backend:
     name: Backend in OpenWrt

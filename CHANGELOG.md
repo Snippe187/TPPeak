@@ -27,6 +27,20 @@ Erster vollständiger Funktionsumfang, **nicht auf Hardware getestet**.
 - Kein Funk-Mesh, keine native Handy-App, kein Offline-Betrieb der Web-App (HTTP im Heimnetz).
 - Beim Herunterladen keine Priorisierung je Gerät.
 
+## TPPeak-Android-App (`tppeak-android/`)
+
+### [0.1.0] – 2026-12-02 (Entwicklungsstand)
+Erstes Gerüst, **nie auf einem Handy gestartet**.
+
+#### Hinzugefügt
+- Suche nach TPPeak-Geräten per mDNS, Nachprüfung jedes Funds bei `tppeak.info`, Adresseingabe von Hand, letztes Gerät merken.
+- Weboberfläche des Geräts in einer WebView; geladen wird nur aus dem Heimnetz (private Adressen und Namen auf `.lan`/`.local`).
+- Deutsch und Englisch, 5 Unit-Tests, Debug-APK (0,8 MB).
+
+#### Bekannte Grenzen
+- Keine signierte Version, keine Veröffentlichung im Play Store, kein iPhone.
+- Verbindung zum Gerät über HTTP (wie die Weboberfläche im Heimnetz).
+
 ## TP-Link TL-WA850RE (`tp-link-wa850re/`)
 
 ### [Unveröffentlicht]

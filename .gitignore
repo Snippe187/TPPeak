@@ -1,3 +1,7 @@
+# Android-App: Build-Ausgaben und lokale Pfade
+tppeak-android/.gradle/
+tppeak-android/**/build/
+tppeak-android/local.properties
 # Firmware, Build-Ausgaben
 *.bin
 *.tar.gz

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Das Gerät spricht im Heimnetz nur HTTP. Android kann Klartext nicht auf Adressbereiche beschränken;
+     das tut die App selbst (siehe Hosts.kt: nur private Adressen und Namen im Heimnetz werden geladen). -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TPPeak</string>
+    <string name="title">TPPeak-Geräte</string>
+    <string name="searching">Suche im Heimnetz …</string>
+    <string name="none_found">Noch kein Gerät gefunden. Das Handy muss im selben WLAN sein wie das Gerät.</string>
+    <string name="found_count">%1$d Gerät(e) gefunden</string>
+    <string name="manual_hint">Adresse eingeben, z. B. 192.168.1.1</string>
+    <string name="connect">Verbinden</string>
+    <string name="last_device">Letztes Gerät öffnen (%1$s)</string>
+    <string name="search_again">Neu suchen</string>
+    <string name="bad_address">Das ist keine Adresse im Heimnetz. Erlaubt sind private Adressen (zum Beispiel 192.168.x.x) und Namen auf .lan oder .local.</string>
+    <string name="blocked">Diese Seite liegt nicht im Heimnetz und wird nicht geladen.</string>
+    <string name="unreachable">Das Gerät antwortet nicht.</string>
+    <string name="mode_ap">Access Point</string>
+    <string name="mode_router">Router</string>
+    <string name="not_set_up">noch nicht eingerichtet</string>
+    <string name="privacy_note">Die App spricht nur mit Geräten im Heimnetz. Es werden keine Zugangsdaten gespeichert.</string>
+</resources>
