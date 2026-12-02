@@ -1,3 +1,6 @@
 * text=auto eol=lf
 *.png binary
 *.bin binary
+tppeak-android/gradlew text eol=lf
+*.bat text eol=crlf
+*.jar binary
