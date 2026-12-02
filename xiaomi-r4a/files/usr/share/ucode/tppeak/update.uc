@@ -10,6 +10,25 @@ export const DEVICE = 'xiaomi-r4a';
 export const MAX_SIZE = 4096;
 export const STALE = 120;
 
+export const FREQS = [ 'daily', 'weekly' ];
+
+// Einstellungen der automatischen Prüfung (Standard: aus; falls an: täglich um 4 Uhr)
+export function settings(uci) {
+	let get = (o, d) => uci.get('tppeak', 'update', o) ?? d;
+	let day = int(get('day', '1'), 10), hour = int(get('hour', '4'), 10);
+	return {
+		auto: get('auto', '0') == '1', freq: get('freq', 'daily') in FREQS ? get('freq', 'daily') : 'daily',
+		day: day >= 1 && day <= 7 ? day : 1, hour: hour >= 0 && hour <= 23 ? hour : 4
+	};
+};
+
+// Ist die Prüfung zu dieser Ortszeit (day 1 = Montag, minute seit Mitternacht) fällig? cron ruft stündlich auf.
+export function due(s, day, minute) {
+	if (!s.auto || type(day) != 'int' || type(minute) != 'int')
+		return false;
+	return (minute - minute % 60) / 60 == s.hour && (s.freq == 'daily' || day == s.day);
+};
+
 export function current_version() {
 	return trim(readfile('/usr/share/tppeak/VERSION') ?? 'dev');
 };

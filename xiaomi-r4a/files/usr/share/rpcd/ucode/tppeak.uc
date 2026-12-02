@@ -52,7 +52,7 @@ const methods = {
 	},
 
 	setup_apply: {
-		args: { mode: '', hostname: '', country: '', ssid: '', wifi_key: '', admin_password: '', zone: '' },
+		args: { mode: '', hostname: '', country: '', ssid: '', wifi_key: '', admin_password: '', zone: '', update_auto: false },
 		call: function(req) {
 			let a = req.args, uci = cursor();
 			if (configured(uci))
@@ -79,6 +79,9 @@ const methods = {
 			if (!set_root_password(a.admin_password))
 				return { error: 'backend' };
 
+			// Nur mit ausdrücklicher Zustimmung im Assistenten: Prüfung auf neue Versionen (Zeitpunkt später einstellbar)
+			uci.set('tppeak', 'update', 'update');
+			uci.set('tppeak', 'update', 'auto', a.update_auto == true ? '1' : '0');
 			uci.set('tppeak', 'main', 'configured', '1');
 			for (let config in [ 'system', 'wireless', 'network', 'dhcp', 'firewall', 'tppeak', 'sqm' ])
 				if (config != 'sqm' || access('/etc/config/sqm'))

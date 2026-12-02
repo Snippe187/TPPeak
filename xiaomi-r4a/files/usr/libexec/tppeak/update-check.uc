@@ -1,15 +1,26 @@
 #!/usr/bin/env ucode
-// Läuft AUSSERHALB von rpcd. Aufruf: ucode update-check.uc now|scheduled
-// "scheduled" (cron, Hotplug) tut nur etwas, wenn die automatische Prüfung eingeschaltet ist.
+// Läuft AUSSERHALB von rpcd. Aufruf: ucode update-check.uc now|scheduled|boot
+// now: sofort (Knopf in der Oberfläche). scheduled: stündlich von cron, prüft nur zur eingestellten Zeit und nur bei bestätigter Uhr.
+// boot: nach dem Start, wenn die automatische Prüfung an ist und noch kein Ergebnis vorliegt.
 'use strict';
 
 import { cursor } from 'uci';
 import { writefile, unlink, mkdir, readfile, stat } from 'fs';
 import * as update from 'tppeak.update';
+import * as clock from 'tppeak.clock';
 
 let uci = cursor();
-if (ARGV[0] == 'scheduled' && uci.get('tppeak', 'update', 'auto') != '1')
-	exit(0);
+let mode = ARGV[0];
+if (mode != 'now') {
+	let s = update.settings(uci);
+	if (!s.auto)
+		exit(0);
+	if (mode == 'scheduled') {
+		let now = clock.now();
+		if (!clock.synced() || !now || !update.due(s, now.day, now.minute))
+			exit(0);
+	}
+}
 
 mkdir(update.DIR, 0700);
 if (update.running())

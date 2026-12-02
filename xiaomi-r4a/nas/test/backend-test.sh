@@ -121,6 +121,7 @@ expect "fremde Zeitzone im Assistenten abgelehnt" "$(rpc tppeak setup_apply "$(s
 expect "noch nichts gespeichert" "$(uci -q get tppeak.main.configured)" '0'
 expect "Einrichtung (Access Point)" "$(rpc tppeak setup_apply "$(setup_args ap $ADMIN1)")" '"ok":true'
 expect "Betriebsart gespeichert" "$(uci -q get tppeak.main.mode)" 'ap'
+expect "Assistent ohne Zustimmung: Prüfung aus" "$(uci -q get tppeak.update.auto)" '0'
 expect "Zeitzone aus dem Assistenten gespeichert" "$(uci -q get system.@system[0].zonename)" 'Europe/London'
 expect "Zeitzone als Regel gespeichert" "$(uci -q get system.@system[0].timezone)" 'GMT0BST'
 expect "WAN-Port in der Bridge" "$(uci -q get network.@device[0].ports)" 'wan'
@@ -315,6 +316,30 @@ expect "eigene Version wird gemeldet" "$(rpc tppeak.update get '{}' | tr -d ' \n
 expect "automatische Prüfung einschalten" "$(rpc tppeak.update set '{"auto":true}')" '"ok":true'
 expect "Schalter gespeichert" "$(uci -q get tppeak.update.auto)" '1'
 expect "falscher Typ abgelehnt" "$(rpc tppeak.update set '{"auto":"ja"}')" '"result":[2]'
+expect "Standard: täglich" "$(rpc tppeak.update get '{}' | tr -d ' \n\t')" '"freq":"daily"'
+expect "Standard: 4 Uhr" "$(rpc tppeak.update get '{}' | tr -d ' \n\t')" '"hour":4'
+expect "Rhythmus wöchentlich, Mittwoch, 22 Uhr" "$(rpc tppeak.update set '{"auto":true,"freq":"weekly","day":3,"hour":22}')" '"ok":true'
+expect "Rhythmus gespeichert" "$(uci -q get tppeak.update.freq)" 'weekly'
+expect "Wochentag gespeichert" "$(uci -q get tppeak.update.day)" '3'
+expect "Stunde gespeichert" "$(uci -q get tppeak.update.hour)" '22'
+expect "Einstellungen werden gemeldet" "$(rpc tppeak.update get '{}' | tr -d ' \n\t')" '"freq":"weekly","day":3,"hour":22'
+expect "unbekannter Rhythmus abgelehnt" "$(rpc tppeak.update set '{"auto":true,"freq":"monatlich","day":3,"hour":22}')" 'invalid'
+expect "Wochentag 8 abgelehnt" "$(rpc tppeak.update set '{"auto":true,"freq":"weekly","day":8,"hour":22}')" 'invalid'
+expect "Stunde 24 abgelehnt" "$(rpc tppeak.update set '{"auto":true,"freq":"weekly","day":3,"hour":24}')" 'invalid'
+expect "Stunde als Text abgelehnt" "$(rpc tppeak.update set '{"auto":true,"freq":"weekly","day":3,"hour":"x"}')" '"result":[2]'
+expect "abgelehnte Werte ändern nichts" "$(uci -q get tppeak.update.hour)" '22'
+expect "nur Schalter senden behält Rhythmus und Zeit" "$(rpc tppeak.update set '{"auto":true}')" '"ok":true'
+expect "Zeit blieb erhalten" "$(uci -q get tppeak.update.hour)" '22'
+expect "Wochentag blieb erhalten" "$(uci -q get tppeak.update.day)" '3'
+cat > /tmp/update-due-test.uc <<'EOS'
+import * as u from 'tppeak.update';
+let daily = { auto: true, freq: 'daily', day: 1, hour: 4 };
+printf('%J', [
+	u.due(daily, 3, 285), u.due(daily, 3, 345), u.due({ ...daily, freq: 'weekly', day: 1 }, 3, 285), u.due({ ...daily, freq: 'weekly', day: 3 }, 3, 285),
+	u.due({ ...daily, auto: false }, 3, 285), u.due(daily, 3, '285'), u.due({ ...daily, hour: 0 }, 1, 45), u.due({ ...daily, hour: 23 }, 1, 1425)
+]);
+EOS
+expect "Zeitpunkt der Prüfung (täglich, wöchentlich, Grenzen, aus)" "$(ucode /tmp/update-due-test.uc | tr -d ' \n\t')" '[true,false,false,true,false,false,true,true]'
 expect "automatische Prüfung ausschalten" "$(rpc tppeak.update set '{"auto":false}')" '"ok":true'
 expect "Cron-Zeile für die Update-Prüfung (uci-defaults)" "$(grep -c 'update-check.uc scheduled' /src/files/etc/uci-defaults/90-tppeak)" '1'
 expect "Update-Datei im Repo ist gültig" "$(ucode -e 'import * as u from "tppeak.update"; import { readfile } from "fs"; let r = u.check_manifest(readfile(ARGV[0]), "0.0.1"); printf("%s", r?.state);' -- /src/update.json)" 'available'

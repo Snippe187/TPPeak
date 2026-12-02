@@ -4,7 +4,7 @@
 [ "$ACTION" = ifup ] || exit 0
 [ "$INTERFACE" = wan ] || [ "$INTERFACE" = lan ] || exit 0
 if [ "$(uci -q get tppeak.update.auto)" = 1 ] && [ ! -s /tmp/tppeak/update.json ]; then
-	( sleep 60; ucode /usr/libexec/tppeak/update-check.uc scheduled >/dev/null 2>&1 ) &
+	( sleep 60; ucode /usr/libexec/tppeak/update-check.uc boot >/dev/null 2>&1 ) &
 fi
 [ "$(uci -q get tppeak.adblock.enabled)" = 1 ] || exit 0
 [ -s /tmp/tppeak/adblock.hosts ] && exit 0

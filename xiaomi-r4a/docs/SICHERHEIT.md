@@ -109,8 +109,10 @@ NAT NUR für dieses Subnetz Richtung LAN, Gäste dürfen nicht in private Netze.
 - Das Gerät lädt höchstens `update.json` aus diesem Repo (`raw.githubusercontent.com/Snippe187/TPPeak/main/xiaomi-r4a/update.json`,
   feste Adresse, HTTPS mit Zertifikatsprüfung von `uclient-fetch`, 15 s Zeitgrenze, höchstens 4 KiB). Es geht nur die Anfrage
   mit der Adresse des Anschlusses an GitHub, keine Daten des Geräts.
-- **Standardmäßig aus:** Das Gerät prüft nur, wenn der Schalter „Täglich automatisch prüfen“ an ist (cron 04:45, außerdem
-  einmal nach dem Start) oder wenn jemand angemeldet auf „Jetzt prüfen“ klickt.
+- **Standardmäßig aus:** Das Gerät prüft nur, wenn man es im **Einrichtungsassistenten** ausdrücklich wünscht (Haken, standardmäßig nicht
+  gesetzt), später den Schalter unter „Updates“ einschaltet oder angemeldet auf „Jetzt prüfen“ klickt. Rhythmus (täglich oder wöchentlich),
+  Wochentag und Stunde sind einstellbar; cron ruft das Skript stündlich auf, es prüft nur zur gewählten Stunde und nur bei bestätigter
+  Uhr, außerdem einmal nach dem Start, wenn noch kein Ergebnis vorliegt.
 - Die Datei wird streng geprüft (Schema, Geräte-ID `xiaomi-r4a`, Version `x.y.z`, Datum, Hinweistext ohne Steuerzeichen, höchstens
   300 Zeichen). Der Link muss mit `https://github.com/Snippe187/TPPeak` beginnen, sonst wird die Datei verworfen; die Oberfläche
   prüft ihn nochmals, bevor sie ihn anzeigt.

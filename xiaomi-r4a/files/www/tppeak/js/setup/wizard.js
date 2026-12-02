@@ -7,7 +7,7 @@ import { readBackupFile } from '../core/backupfile.js';
 import { errorText } from '../core/errors.js';
 
 // Außerhalb von render(), damit Eingaben einen Sprachwechsel überleben. Nur im Arbeitsspeicher.
-const state = { step: 0, mode: 'ap', hostname: 'tppeak', country: 'DE', zone: DEFAULT_ZONE, ssid: '', wifi_key: '', admin_password: '', admin_repeat: '' };
+const state = { step: 0, mode: 'ap', hostname: 'tppeak', country: 'DE', zone: DEFAULT_ZONE, update_auto: false, ssid: '', wifi_key: '', admin_password: '', admin_repeat: '' };
 // Gewählte Sicherungsdatei; getrennt von state, weil state komplett an setup_apply geht.
 let backup = null;
 let filePassword = '';
@@ -26,6 +26,8 @@ const strings = {
     stored_hostname: '‹gespeicherter-Gerätename›',
     err_backup: 'Bitte eine gültige TPPeak-Sicherung wählen.',
     err_rejected: 'Abgelehnt: Datei ungültig, oder das Admin-Passwort gleicht einem WLAN-Passwort aus der Sicherung.',
+    update_auto: 'Regelmäßig nach neuen Versionen suchen',
+    update_hint: 'Das Gerät fragt dann täglich bei GitHub nach einer neueren Version (dorthin geht nur die Adresse deines Anschlusses, keine Geräte-Daten) und zeigt ein Symbol. Es wird nichts installiert. Rhythmus und Uhrzeit stellst du später unter „Updates“ ein. Ohne Haken fragt das Gerät nie von selbst.',
     basics: 'Grundeinrichtung', hostname: 'Gerätename', country: 'WLAN-Land (2 Buchstaben)', zone: 'Zeitzone',
     ssid: 'WLAN-Name (2,4 und 5 GHz)', wifi_key: 'WLAN-Passwort (8–63 Zeichen)',
     admin: 'Admin-Passwort (mindestens 10 Zeichen)', admin_repeat: 'Admin-Passwort wiederholen',
@@ -51,6 +53,8 @@ const strings = {
     stored_hostname: '‹stored-device-name›',
     err_backup: 'Please choose a valid TPPeak backup.',
     err_rejected: 'Rejected: invalid file, or the admin password equals a Wi-Fi password in the backup.',
+    update_auto: 'Check for new versions regularly',
+    update_hint: 'The device then asks GitHub daily for a newer version (only your connection’s address goes there, no device data) and shows an icon. Nothing is installed. You set frequency and time later under “Updates”. Without the tick the device never checks on its own.',
     basics: 'Basic settings', hostname: 'Device name', country: 'Wi-Fi country (2 letters)', zone: 'Time zone',
     ssid: 'Wi-Fi name (2.4 and 5 GHz)', wifi_key: 'Wi-Fi password (8–63 characters)',
     admin: 'Admin password (at least 10 characters)', admin_repeat: 'Repeat admin password',
@@ -115,6 +119,9 @@ function render(root, ctx) {
         ZONES.map((z) => h('option', { value: z, selected: z === state.zone }, z)))),
       field('ssid', 'ssid', 'text', 32), field('wifi_key', 'wifi_key', 'password', 63),
       field('admin_password', 'admin', 'password'), field('admin_repeat', 'admin_repeat', 'password')),
+    h('div', { class: 'tile' },
+      h('label', { class: 'choice' }, h('input', { type: 'checkbox', checked: state.update_auto, onchange: (e) => { state.update_auto = e.target.checked; } }), h('span', {}, t('setup.update_auto'))),
+      h('p', { class: 'hint' }, t('setup.update_hint'))),
     h('div', { class: 'row' }, back(0), h('button', { class: 'primary' }, t('setup.next')))];
   } else {
     content = [h('h2', {}, t('setup.review')), h('div', { class: 'tile' },
