@@ -27,7 +27,7 @@ per Shell bestätigen.
 | Was | Ergebnis |
 |---|---|
 | Oberfläche (Entwicklungsserver mit simuliertem Backend) | läuft; 21 UI-Tests grün |
-| Backend im OpenWrt-25.12.6-Container (GitHub Actions, x86_64, Beispielkonfiguration) | 616 von 616 Prüfungen bestanden (kein echtes WLAN, kein Datenverkehr) |
+| Backend im OpenWrt-25.12.6-Container (GitHub Actions, x86_64, Beispielkonfiguration) | 640 von 640 Prüfungen bestanden (kein echtes WLAN, kein Datenverkehr) |
 | Image bauen (v1-Profil, ohne es zu veröffentlichen) | gelingt, 10 682 958 Bytes von 15 204 352 (70 %) |
 | uci-defaults, WLAN, Start des Images, Oberfläche mit echtem Backend im Browser | **nicht getestet** |
 | Alles auf echter Hardware | **nicht getestet** |

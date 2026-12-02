@@ -19,7 +19,7 @@ Erster vollständiger Funktionsumfang, **nicht auf Hardware getestet**.
   Zeitpläne-Übersicht, Speedtest, Sicherung (verschlüsselt, SMB, wöchentlich), TPPeak-Geräte im Netzwerk (mDNS), Updates (nur Hinweis),
   System (Geräteinfo, Hostname, Neustart, Werkseinstellung, Protokoll).
 - Web-App-Manifest (Zum Startbildschirm hinzufügen), zweisprachige Oberfläche (DE/EN).
-- Tests: 21 Oberflächen-Tests, 616 Backend-Prüfungen im OpenWrt-Container (GitHub Actions), Probebau des v1-Images.
+- Tests: 21 Oberflächen-Tests, 640 Backend-Prüfungen im OpenWrt-Container (GitHub Actions), Probebau des v1-Images.
 - Lizenz: MIT.
 
 #### Bekannte Grenzen
