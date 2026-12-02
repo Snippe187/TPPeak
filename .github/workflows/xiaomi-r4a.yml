@@ -1,10 +1,10 @@
-name: xiaomi-r4a
+name: CI
 
 on:
   push:
-    paths: ['xiaomi-r4a/**', '.github/workflows/xiaomi-r4a.yml']
+    paths: ['xiaomi-r4a/**', 'tp-link-wa850re/**', 'docs/**', 'tests/**', '*.md', 'LICENSE', '.github/**']
   pull_request:
-    paths: ['xiaomi-r4a/**', '.github/workflows/xiaomi-r4a.yml']
+    paths: ['xiaomi-r4a/**', 'tp-link-wa850re/**', 'docs/**', 'tests/**', '*.md', 'LICENSE', '.github/**']
   workflow_dispatch:
 
 permissions:
@@ -22,6 +22,17 @@ jobs:
           node-version: 24
       - run: node --test tests/ui.test.mjs
         working-directory: xiaomi-r4a
+
+  docs:
+    name: Dokumentation
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node --test tests/docs.test.mjs
 
   backend:
     name: Backend in OpenWrt

@@ -1,0 +1,20 @@
+name: Neues Gerät vorschlagen
+description: Unterstützung für ein weiteres Gerät anregen
+labels: [device]
+body:
+  - type: markdown
+    attributes:
+      value: TPPeak nimmt nur Geräte auf, die OpenWrt unterstützt und genug Flash haben (siehe `xiaomi-r4a/docs/FLASH-GRENZE.md`).
+  - type: input
+    id: modell
+    attributes:
+      label: Modell und Hardware-Revision
+    validations: {required: true}
+  - type: input
+    id: openwrt
+    attributes:
+      label: Link zur OpenWrt-Geräteseite (Table of Hardware)
+  - type: textarea
+    id: flash
+    attributes:
+      label: Flash/RAM und Wiederherstellungsweg (falls bekannt)

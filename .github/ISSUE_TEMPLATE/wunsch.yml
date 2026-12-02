@@ -1,0 +1,15 @@
+name: Funktionswunsch
+description: Eine neue Funktion oder Verbesserung vorschlagen
+labels: [enhancement]
+body:
+  - type: dropdown
+    id: geraet
+    attributes:
+      label: Für welches Gerät?
+      options: [Xiaomi Mi Router 4A Gigabit, TP-Link TL-WA850RE, alle Geräte]
+    validations: {required: true}
+  - type: textarea
+    id: wunsch
+    attributes:
+      label: Was soll möglich sein, und wozu?
+    validations: {required: true}
