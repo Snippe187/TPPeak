@@ -16,4 +16,6 @@
     <string name="mode_router">Router</string>
     <string name="not_set_up">not set up yet</string>
     <string name="privacy_note">The app only talks to devices in your home network. No credentials are stored.</string>
+    <string name="demo">Try the demo (made-up data)</string>
+    <string name="demo_banner">Demo mode: made-up data, no real device</string>
 </resources>

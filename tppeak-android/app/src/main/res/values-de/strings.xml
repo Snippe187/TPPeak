@@ -16,4 +16,6 @@
     <string name="mode_router">Router</string>
     <string name="not_set_up">noch nicht eingerichtet</string>
     <string name="privacy_note">Die App spricht nur mit Geräten im Heimnetz. Es werden keine Zugangsdaten gespeichert.</string>
+    <string name="demo">Demo ansehen (erfundene Daten)</string>
+    <string name="demo_banner">Demo-Modus: erfundene Daten, kein echtes Gerät</string>
 </resources>

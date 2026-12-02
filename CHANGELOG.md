@@ -19,6 +19,7 @@ Erster vollständiger Funktionsumfang, **nicht auf Hardware getestet**.
   Zeitpläne-Übersicht, Speedtest, Sicherung (verschlüsselt, SMB, wöchentlich), TPPeak-Geräte im Netzwerk (mDNS), Updates (nur Hinweis),
   System (Geräteinfo, Hostname, Neustart, Werkseinstellung, Protokoll).
 - Web-App-Manifest (Zum Startbildschirm hinzufügen), zweisprachige Oberfläche (DE/EN).
+- Entwicklungsserver und Demo-Modus der Android-App teilen sich das simulierte Backend `dev/mock-api.mjs`.
 - Tests: 21 Oberflächen-Tests, 640 Backend-Prüfungen im OpenWrt-Container (GitHub Actions), Probebau des v1-Images.
 - Lizenz: MIT.
 
@@ -35,7 +36,8 @@ Erstes Gerüst, **nie auf einem Handy gestartet**.
 #### Hinzugefügt
 - Suche nach TPPeak-Geräten per mDNS, Nachprüfung jedes Funds bei `tppeak.info`, Adresseingabe von Hand, letztes Gerät merken.
 - Weboberfläche des Geräts in einer WebView; geladen wird nur aus dem Heimnetz (private Adressen und Namen auf `.lan`/`.local`).
-- Deutsch und Englisch, 5 Unit-Tests, Debug-APK (0,8 MB).
+- **Demo-Modus**: komplette Weboberfläche mit erfundenen Daten ohne Gerät und ohne Netz (Mock-Backend aus `xiaomi-r4a/dev/mock-api.mjs`).
+- Deutsch und Englisch, 10 Unit-Tests, Debug-APK (0,9 MB).
 
 #### Bekannte Grenzen
 - Keine signierte Version, keine Veröffentlichung im Play Store, kein iPhone.

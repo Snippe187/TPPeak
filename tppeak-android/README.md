@@ -13,7 +13,7 @@ Oberfläche nicht: Sie zeigt dieselbe Weboberfläche des Geräts in einer WebVie
 | Zielgeräte | TPPeak-Geräte im selben WLAN, aktuell [`xiaomi-r4a/`](../xiaomi-r4a/README.md) |
 | Paketname | `io.github.snippe187.tppeak` |
 | Version dieses Ordners | siehe [`VERSION`](VERSION), Änderungen im [CHANGELOG](../CHANGELOG.md) |
-| Größe | Debug-APK etwa 0,8 MB |
+| Größe | Debug-APK etwa 0,9 MB (mit Demo-Oberfläche) |
 
 ## Status (2026-12-02)
 **Gebaut, aber noch nie auf einem Handy gestartet.**
@@ -21,7 +21,9 @@ Oberfläche nicht: Sie zeigt dieselbe Weboberfläche des Geräts in einer WebVie
 | Was | Ergebnis |
 |---|---|
 | Bau (Debug-APK) auf dem Entwicklungs-PC | gelingt |
-| Unit-Tests (Adressprüfung, Prüfung der Geräteantwort, Link-Regeln) | 5 Tests grün |
+| Unit-Tests (Adressprüfung, Prüfung der Geräteantwort, Link-Regeln, Demo-Pfade) | 10 Tests grün |
+| Demo-Ablauf (Oberfläche mit Mock-Backend, Anmeldung, Geräteliste) in einem Desktop-Browser | läuft |
+| Demo in der echten WebView des Handys | **nicht getestet** (der Emulator läuft auf diesem PC ohne Hardware-Beschleunigung nicht) |
 | Start auf einem echten Handy, mDNS-Suche, Anzeige der Oberfläche | **nicht getestet** |
 | Veröffentlichung (Play Store, signierte Version) | **nicht vorgesehen** |
 
@@ -34,6 +36,21 @@ Oberfläche nicht: Sie zeigt dieselbe Weboberfläche des Geräts in einer WebVie
 | 4 | Weboberfläche des Geräts in einer WebView öffnen | – | – | gleiche Oberfläche wie im Browser |
 | 5 | Letztes Gerät merken und direkt öffnen | – | – | gespeichert wird nur die Adresse |
 | 6 | Deutsch und Englisch | – | – | folgt der Handy-Sprache |
+| 7 | **Demo-Modus**: die Oberfläche läuft mit erfundenen Daten, ohne Gerät und ohne Netz | ja | – | Knopf „Demo ansehen“ auf der Startseite; gelbes Band „Demo-Modus“ |
+
+## Demo-Modus
+Der Knopf „Demo ansehen“ öffnet die komplette Weboberfläche des Xiaomi-Geräts **mit erfundenen Daten**, ganz ohne Gerät. Die Oberfläche und das
+simulierte Backend (`xiaomi-r4a/dev/mock-api.mjs`, dasselbe wie im Entwicklungsserver) liegen als Dateien in der App und kommen beim Bauen aus dem
+Xiaomi-Ordner. Die App tut so, als läge die Oberfläche unter `http://demo.lan/`; jede Anfrage dorthin wird aus den App-Dateien beantwortet und
+**geht nie ins Netz**. Jedes Passwort wird angenommen. Ein gelbes Band zeigt „Demo-Modus“.
+
+## Mit einem echten Gerät ausprobieren (zum Beispiel dem TP-Link-Repeater)
+1. Debug-APK bauen und auf das Handy bringen (siehe „Installieren“).
+2. Handy und Gerät in dasselbe WLAN bringen.
+3. In der App die **Adresse von Hand eingeben** und „Verbinden“ wählen (zum Beispiel `192.168.1.1` bei OpenWrt-Standard oder die Adresse des Repeaters).
+   Die automatische Suche findet nur Geräte, die sich per mDNS als `_tppeak._tcp` ankündigen (die Xiaomi-Firmware tut das); ob die Firmware des
+   TP-Link-Repeaters das kann, ist offen. Von Hand eingegebene Adressen werden **nicht** vorab nachgeprüft: Die App öffnet einfach die Seite des Geräts.
+4. Voraussetzung: Die Oberfläche des Geräts ist unter `http://<Adresse>/` auf Port 80 erreichbar.
 
 ## Sicherheit
 - Die App lädt **nur Seiten aus dem Heimnetz**: private IPv4-Adressen (10/8, 172.16/12, 192.168/16, 169.254/16) und Namen ohne Punkt oder auf

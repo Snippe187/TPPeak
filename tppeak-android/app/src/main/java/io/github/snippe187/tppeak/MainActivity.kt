@@ -74,6 +74,10 @@ class MainActivity : Activity() {
                 setOnClickListener { open(last) }
             } else visibility = View.GONE
         }
+        val demoButton = Button(this).apply {
+            setText(R.string.demo)
+            setOnClickListener { startActivity(Intent(this@MainActivity, WebActivity::class.java).putExtra(WebActivity.EXTRA_DEMO, true)) }
+        }
         val note = TextView(this).apply {
             setText(R.string.privacy_note)
             setTextColor(Color.GRAY)
@@ -89,6 +93,7 @@ class MainActivity : Activity() {
         root.addView(input)
         root.addView(connect)
         root.addView(lastButton)
+        root.addView(demoButton)
         root.addView(note)
         setContentView(root)
 
