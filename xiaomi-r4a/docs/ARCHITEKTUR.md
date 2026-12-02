@@ -244,13 +244,13 @@ vor allen Profilen). Die Portlisten sind aus allgemeinem Wissen zusammengestellt
 ## Handy-Nutzung (Web-App, keine native App)
 Die Weboberfläche ist als Web-App vorbereitet: `manifest.json` (Name, `display: standalone`, Farben, Symbol 192 Pixel; das 512-Pixel-Symbol fehlt bewusst, es wird nur für die Installation über HTTPS gebraucht und kostet 15 KiB des Platzbudgets),
 `apple-touch-icon` (180 Pixel) und `theme-color` in `index.html`. Im Handy-Browser lässt sie sich über „Zum Startbildschirm
-hinzufügen“ wie eine App starten (ohne Adressleiste). Das Layout ist für schmale Bildschirme angepasst; ein Lauf durch alle Seiten bei
+hinzufügen“ wie eine App starten (ohne Adressleiste). Das Layout ist für schmale Bildschirme angepasst (Navigation als wischbare, mitlaufende Leiste ohne Abzeichen, kompakte Kopfzeile, Tippflächen ab 44 Pixel, weiche Seitenübergänge; alle Animationen entfallen bei „weniger Bewegung“); ein Lauf durch alle Seiten bei
 375 Pixel Breite zeigte kein seitliches Überlaufen (lange Adressen brechen um).
 
 Grenzen: Das Gerät läuft im Heimnetz über **HTTP**. Deshalb gibt es **keinen Service Worker** (braucht HTTPS), also kein Offline-Betrieb und
 keine Push-Nachrichten, und manche Browser bieten die Installation nicht von sich aus an (das Hinzufügen zum Startbildschirm geht
 trotzdem). Eine native Android- oder iOS-App ist damit **nicht** gebaut; sie wäre ein eigenes Vorhaben. Die Symbole sind aus dem Logo
-gerendert; die Größe der Oberfläche liegt bei etwa 289 KiB von 300 KiB Budget (siehe Test), neue Bilder oder Module brauchen Platz.
+gerendert; die Größe der Oberfläche liegt bei etwa 293 KiB von 300 KiB Budget (siehe Test), neue Bilder oder Module brauchen Platz.
 
 ### Umgebungs-Scan und Kanalempfehlung
 `tppeak.radios scan` startet `/usr/libexec/tppeak/channel-scan.uc <Funkmodul>` als eigenen Prozess (das Funkmodul wird gegen die

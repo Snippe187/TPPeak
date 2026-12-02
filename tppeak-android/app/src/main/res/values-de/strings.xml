@@ -18,4 +18,8 @@
     <string name="privacy_note">Die App spricht nur mit Geräten im Heimnetz. Es werden keine Zugangsdaten gespeichert.</string>
     <string name="demo">Demo ansehen (erfundene Daten)</string>
     <string name="demo_banner">Demo-Modus: erfundene Daten, kein echtes Gerät</string>
+    <string name="last_used">Zuletzt verwendet</string>
+    <string name="nearby">Im Heimnetz</string>
+    <string name="last_device_hint">Zum erneuten Öffnen antippen</string>
+    <string name="enter_address">Adresse von Hand eingeben</string>
 </resources>

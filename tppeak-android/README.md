@@ -13,7 +13,7 @@ Oberfläche nicht: Sie zeigt dieselbe Weboberfläche des Geräts in einer WebVie
 | Zielgeräte | TPPeak-Geräte im selben WLAN, aktuell [`xiaomi-r4a/`](../xiaomi-r4a/README.md) |
 | Paketname | `io.github.snippe187.tppeak` |
 | Version dieses Ordners | siehe [`VERSION`](VERSION), Änderungen im [CHANGELOG](../CHANGELOG.md) |
-| Größe | Debug-APK etwa 0,9 MB (mit Demo-Oberfläche) |
+| Größe | Debug-APK etwa 0,97 MB (mit Demo-Oberfläche) |
 
 ## Status (2026-12-02)
 **Gebaut, aber noch nie auf einem Handy gestartet.**
@@ -36,7 +36,8 @@ Oberfläche nicht: Sie zeigt dieselbe Weboberfläche des Geräts in einer WebVie
 | 4 | Weboberfläche des Geräts in einer WebView öffnen | – | – | gleiche Oberfläche wie im Browser |
 | 5 | Letztes Gerät merken und direkt öffnen | – | – | gespeichert wird nur die Adresse |
 | 6 | Deutsch und Englisch | – | – | folgt der Handy-Sprache |
-| 7 | **Demo-Modus**: die Oberfläche läuft mit erfundenen Daten, ohne Gerät und ohne Netz | ja | – | Knopf „Demo ansehen“ auf der Startseite; gelbes Band „Demo-Modus“ |
+| 7 | **Handy-Oberfläche der App**: Karten mit gestaffelter Einblendung, pulsierender Suchpunkt, weiche Übergänge, Ladebalken, Tipp-Rückmeldung (Schrumpfen, Vibration) | – | – | ohne Fremdbibliothek (nur Android-Animationen); respektiert die Systemeinstellung für Animationen |
+| 8 | **Demo-Modus**: die Oberfläche läuft mit erfundenen Daten, ohne Gerät und ohne Netz | ja | – | Knopf „Demo ansehen“ auf der Startseite; gelbes Band „Demo-Modus“ |
 
 ## Demo-Modus
 Der Knopf „Demo ansehen“ öffnet die komplette Weboberfläche des Xiaomi-Geräts **mit erfundenen Daten**, ganz ohne Gerät. Die Oberfläche und das

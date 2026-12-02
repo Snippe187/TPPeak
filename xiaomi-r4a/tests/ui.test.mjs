@@ -272,3 +272,11 @@ test('Kanalgrafik: Geometrie', () => {
   const many = channelLayout({ band: '2g', allowed: ['1', '6', '11'], aps: COLORS.map((_, i) => ({ channel: 1 + i, signal: -50 })), recommended: null });
   assert.equal(new Set(many.humps.map((x) => x.color)).size, COLORS.length);
 });
+
+test('Bewegung: Animationen respektieren "weniger Bewegung", Navigation ist auf dem Handy wischbar', () => {
+  const css = readFileSync(fileURLToPath(new URL('../files/www/tppeak/css/theme.css', import.meta.url)), 'utf8');
+  assert.match(css, /@keyframes rise/);
+  assert.match(css, /@media\(prefers-reduced-motion:reduce\)\{\*,\*::before,\*::after\{animation-duration:\.01ms!important/);
+  assert.match(css, /@media\(max-width:760px\)\{\s*nav\{position:sticky/);
+  assert.match(css, /min-height:44px/); // Tippflächen auf dem Handy
+});

@@ -168,3 +168,26 @@ main p,main td,main li,.hint{overflow-wrap:anywhere}
 .cg-label{fill:var(--muted);font-size:11px}.cg-label.on{fill:var(--text);font-weight:700}.cg-star{fill:var(--yellow);font-size:14px}
 /* Kanal-Scan: empfohlene Zeile */
 tr.recommended td{background:rgba(255,211,92,.12);font-weight:600}
+/* Handy und Bewegung: weiche Übergänge, größere Tippflächen, Navigation als wischbare Leiste */
+html{-webkit-tap-highlight-color:transparent;scroll-behavior:smooth}
+button,a,select,summary,label{touch-action:manipulation}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+main{animation:rise .32s cubic-bezier(.2,.7,.2,1) both}
+.layout nav{animation:fade .3s ease both}
+.tile,.device,nav a,button,select,input{transition:transform .15s ease,background-color .2s ease,border-color .2s ease,box-shadow .2s ease,opacity .2s ease}
+button:active,nav a:active{transform:scale(.97)}
+.tile{box-shadow:0 6px 18px rgba(0,0,0,.28)}
+body{padding-bottom:env(safe-area-inset-bottom)}
+@media(max-width:760px){
+  nav{position:sticky;top:0;z-index:5;margin:0 -12px;padding:8px 12px 10px;background:linear-gradient(#000 72%,rgba(0,0,0,0));scroll-snap-type:x proximity;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  nav::-webkit-scrollbar{display:none}
+  nav a{scroll-snap-align:center;padding:10px 14px;min-height:44px;align-items:center;background:var(--bg2)}
+  nav a .badge{display:none}
+  button,select,input:not([type=checkbox]):not([type=radio]){min-height:44px}
+  .tile{padding:14px;border-radius:16px}
+  main h1{font-size:1.5rem;margin:.4em 0}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+@media(max-width:760px){header{flex-wrap:nowrap;gap:8px;padding:10px 12px}header img{width:54px;height:auto}header .brand{font-size:.95rem;letter-spacing:.1em}header button,header select{min-height:40px;padding-inline:10px}#header-notices{display:none}header:has(#header-notices a) #header-notices{display:inline-flex}}
+@media(max-width:760px){.notice{max-width:38vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}

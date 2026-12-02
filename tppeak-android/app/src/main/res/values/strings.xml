@@ -18,4 +18,8 @@
     <string name="privacy_note">The app only talks to devices in your home network. No credentials are stored.</string>
     <string name="demo">Try the demo (made-up data)</string>
     <string name="demo_banner">Demo mode: made-up data, no real device</string>
+    <string name="last_used">Last used</string>
+    <string name="nearby">In your home network</string>
+    <string name="last_device_hint">Tap to open again</string>
+    <string name="enter_address">Enter address manually</string>
 </resources>

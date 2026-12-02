@@ -120,6 +120,8 @@ async function render() {
   app.replaceChildren(
     header(h('button', { onclick: () => { api.logout(); render(); } }, t('core.logout'))),
     h('div', { class: 'layout' }, nav, main));
+  // Handy: die Leiste so schieben, dass die aktuelle Seite sichtbar ist
+  nav.querySelector('[aria-current="page"]')?.scrollIntoView({ inline: 'center', block: 'nearest' });
 
   try {
     const done = await current.render(body, { api, info });

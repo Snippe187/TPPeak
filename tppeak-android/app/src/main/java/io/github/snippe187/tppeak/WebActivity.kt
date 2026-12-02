@@ -12,7 +12,12 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.graphics.Color
 import android.view.Gravity
+import android.animation.ObjectAnimator
+import android.content.res.ColorStateList
+import android.webkit.WebChromeClient
+import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import java.io.ByteArrayInputStream
@@ -25,6 +30,7 @@ class WebActivity : Activity() {
     private lateinit var web: WebView
     private var host: String = ""
     private var demo = false
+    private lateinit var bar: ProgressBar
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -38,8 +44,16 @@ class WebActivity : Activity() {
             return
         }
 
+        window.statusBarColor = Ui.BG
+        window.navigationBarColor = Ui.BG
         web = WebView(this)
-        web.setBackgroundColor(0xFF000000.toInt())
+        web.setBackgroundColor(Ui.BG)
+        web.alpha = 0f // blendet weich ein, sobald die Seite geladen ist
+        bar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100
+            progressTintList = ColorStateList.valueOf(Ui.YELLOW)
+            progressBackgroundTintList = ColorStateList.valueOf(Ui.BG2)
+        }
         with(web.settings) {
             javaScriptEnabled = true // die Oberfläche ist eine JavaScript-Anwendung
             domStorageEnabled = true
@@ -55,7 +69,24 @@ class WebActivity : Activity() {
         }
         WebView.setWebContentsDebuggingEnabled(false)
 
+        web.webChromeClient = object : WebChromeClient() {
+            override fun onProgressChanged(view: WebView, newProgress: Int) {
+                ObjectAnimator.ofInt(bar, "progress", bar.progress, newProgress).setDuration(220).start()
+                if (newProgress >= 100) bar.animate().alpha(0f).setStartDelay(250).setDuration(300).start() else bar.alpha = 1f
+            }
+        }
         web.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView, url: String?) {
+                view.animate().alpha(1f).setDuration(320).start()
+            }
+
+            override fun onReceivedError(view: WebView, request: WebResourceRequest, error: android.webkit.WebResourceError) {
+                if (request.isForMainFrame) {
+                    Toast.makeText(this@WebActivity, R.string.unreachable, Toast.LENGTH_LONG).show()
+                    view.animate().alpha(1f).setDuration(200).start()
+                }
+            }
+
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val target = request.url
                 if (target.host?.lowercase() == host && target.scheme == "http") return false
@@ -77,21 +108,21 @@ class WebActivity : Activity() {
                 return WebResourceResponse("text/plain", "utf-8", 403, "Blocked", emptyMap(), ByteArrayInputStream(ByteArray(0)))
             }
         }
+        val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         if (demo) {
-            val banner = TextView(this).apply {
+            column.addView(TextView(this).apply {
                 setText(R.string.demo_banner)
                 setTextColor(Color.BLACK)
-                setBackgroundColor(Color.rgb(255, 211, 92))
+                background = Ui.sun(this@WebActivity, 0)
                 gravity = Gravity.CENTER
-                setPadding(8, 8, 8, 8)
-            }
-            val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-            column.addView(banner)
-            column.addView(web, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
-            setContentView(column)
-        } else {
-            setContentView(web)
+                setPadding(8, 10, 8, 10)
+            })
         }
+        column.addView(web, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+        val frame = FrameLayout(this)
+        frame.addView(column, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        frame.addView(bar, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, Ui.dp(this, 3)).apply { topMargin = if (demo) Ui.dp(this@WebActivity, 38) else 0 })
+        setContentView(frame)
         web.loadUrl(url)
     }
 
