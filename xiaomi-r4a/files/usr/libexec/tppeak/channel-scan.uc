@@ -52,4 +52,5 @@ if (type(reply?.results) != 'array')
 
 let summary = scan.summarize(reply.results, own, band);
 let best = scan.recommend(summary.aps, CHANNELS[band], band);
-finish({ error: null, channels: summary.channels, total: summary.total, recommended: best.channel, scores: best.scores });
+// Für die Grafik: nur Kanal und Signal je Netz (höchstens 64), keine Namen und Adressen
+finish({ error: null, channels: summary.channels, total: summary.total, aps: slice(summary.aps, 0, 64), recommended: best.channel, scores: best.scores });

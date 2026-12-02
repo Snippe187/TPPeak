@@ -242,7 +242,7 @@ priorisieren. Reihenfolge der Regeln: erst Profile, dann Geräte-Vorrang (die sp
 vor allen Profilen). Die Portlisten sind aus allgemeinem Wissen zusammengestellt und nicht gegen die Hersteller geprüft.
 
 ## Handy-Nutzung (Web-App, keine native App)
-Die Weboberfläche ist als Web-App vorbereitet: `manifest.json` (Name, `display: standalone`, Farben, Symbole 192 und 512 Pixel),
+Die Weboberfläche ist als Web-App vorbereitet: `manifest.json` (Name, `display: standalone`, Farben, Symbol 192 Pixel; das 512-Pixel-Symbol fehlt bewusst, es wird nur für die Installation über HTTPS gebraucht und kostet 15 KiB des Platzbudgets),
 `apple-touch-icon` (180 Pixel) und `theme-color` in `index.html`. Im Handy-Browser lässt sie sich über „Zum Startbildschirm
 hinzufügen“ wie eine App starten (ohne Adressleiste). Das Layout ist für schmale Bildschirme angepasst; ein Lauf durch alle Seiten bei
 375 Pixel Breite zeigte kein seitliches Überlaufen (lange Adressen brechen um).
@@ -250,7 +250,7 @@ hinzufügen“ wie eine App starten (ohne Adressleiste). Das Layout ist für sch
 Grenzen: Das Gerät läuft im Heimnetz über **HTTP**. Deshalb gibt es **keinen Service Worker** (braucht HTTPS), also kein Offline-Betrieb und
 keine Push-Nachrichten, und manche Browser bieten die Installation nicht von sich aus an (das Hinzufügen zum Startbildschirm geht
 trotzdem). Eine native Android- oder iOS-App ist damit **nicht** gebaut; sie wäre ein eigenes Vorhaben. Die Symbole sind aus dem Logo
-gerendert; die Größe der Oberfläche liegt bei etwa 293 KiB von 300 KiB Budget (siehe Test), neue Bilder oder Module brauchen Platz.
+gerendert; die Größe der Oberfläche liegt bei etwa 289 KiB von 300 KiB Budget (siehe Test), neue Bilder oder Module brauchen Platz.
 
 ### Umgebungs-Scan und Kanalempfehlung
 `tppeak.radios scan` startet `/usr/libexec/tppeak/channel-scan.uc <Funkmodul>` als eigenen Prozess (das Funkmodul wird gegen die
@@ -263,3 +263,8 @@ gewinnt; bei Gleichstand zuerst 1, 6, 11 (2,4 GHz). Gespeichert werden nur Kanal
 Grenzen: Der Scan kann das WLAN auf dem Band einige Sekunden stocken lassen (die Oberfläche fragt vorher nach). Es werden nur die
 wählbaren Kanäle empfohlen (ohne DFS). Die Bewertung ist eine Näherung (keine Kanalbreiten über 20 MHz, keine Datenlast der
 Nachbarn). Am Router noch nicht getestet.
+
+Die Oberfläche zeigt das Ergebnis als **Kanalgrafik** (`js/core/chanmap.js` rechnet die Geometrie, `modules/radios` zeichnet das SVG):
+ein Hügel je fremdem Netz, Höhe = Signalstärke, bei 2,4 GHz über 5 Kanäle breit (±2), bei 5 GHz nur über den eigenen Kanal;
+der empfohlene Kanal ist gelb hinterlegt, der aktuelle gestrichelt. Die Werte stehen zusätzlich als Tabelle bereit (aufklappbar), und
+die Grafik trägt eine Textbeschreibung. Dafür liefert der Scan je Netz nur Kanal und Signal (`aps`, höchstens 64), keine Namen.

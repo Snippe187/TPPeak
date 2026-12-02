@@ -20,6 +20,7 @@ import { peerUrl } from '../files/www/tppeak/js/modules/peers/index.js';
 import { safeReleaseUrl } from '../files/www/tppeak/js/modules/update/index.js';
 import { validHostname } from '../files/www/tppeak/js/modules/system/index.js';
 import { ZONES } from '../files/www/tppeak/js/core/zones.js';
+import { layout as channelLayout, strength, WIDTH, PLOT } from '../files/www/tppeak/js/core/chanmap.js';
 import { buildMatrix } from '../files/www/tppeak/js/core/qr.js';
 import { inspectBackup } from '../files/www/tppeak/js/core/backupfile.js';
 
@@ -236,7 +237,7 @@ test('Handy: Web-App-Manifest, Symbole und Kopfzeile', () => {
   const manifest = JSON.parse(readFileSync(fileURLToPath(new URL('manifest.json', base))));
   assert.equal(manifest.display, 'standalone');
   assert.ok(manifest.start_url && manifest.scope && manifest.short_name);
-  assert.ok(manifest.icons.length >= 2);
+  assert.ok(manifest.icons.length >= 1);
   for (const icon of manifest.icons) {
     const png = readFileSync(fileURLToPath(new URL(icon.src, base)));
     assert.equal(png.subarray(1, 4).toString(), 'PNG', icon.src);
@@ -246,4 +247,24 @@ test('Handy: Web-App-Manifest, Symbole und Kopfzeile', () => {
   }
   const touch = readFileSync(fileURLToPath(new URL('img/apple-touch-icon.png', base)));
   assert.equal(touch.readUInt32BE(16), 180);
+});
+
+test('Kanalgrafik: Geometrie', () => {
+  assert.equal(strength(-20), 1);
+  assert.equal(strength(-100), 0);
+  assert.equal(strength(-60), 0.5);
+  assert.equal(strength(-10), 1);
+  assert.equal(strength(-120), 0);
+  assert.equal(strength('x'), 0);
+  const two = channelLayout({ band: '2g', allowed: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11'], aps: [{ channel: 6, signal: -50 }, { channel: 13, signal: -70 }, { channel: 40, signal: -60 }], recommended: '11', current: '6' });
+  assert.equal(two.axis.length, 13);
+  assert.equal(two.humps.length, 2, 'Kanal 40 gehört nicht auf die 2,4-GHz-Achse');
+  assert.ok(Math.abs(two.humps[0].half - 2 * (two.axis[1].x - two.axis[0].x)) < 1e-9, 'Breite: zwei Kanäle je Seite');
+  assert.ok(two.recommended.x > two.current.x);
+  for (const hmp of two.humps) assert.ok(hmp.height >= 0 && hmp.height <= PLOT && hmp.x - hmp.half >= -1 && hmp.x + hmp.half <= WIDTH + 1);
+  const five = channelLayout({ band: '5g', allowed: ['36', '40', '44', '48'], aps: [{ channel: 36, signal: -40 }, { channel: 100, signal: -80 }], recommended: '40', current: 'auto' });
+  assert.deepEqual(five.axis.map((a) => a.channel), [36, 40, 44, 48, 100]);
+  assert.equal(five.axis.find((a) => a.channel === 100).allowed, false);
+  assert.equal(five.current, null);
+  assert.equal(channelLayout({ band: '5g', allowed: ['36'], aps: [], recommended: null }).recommended, null);
 });

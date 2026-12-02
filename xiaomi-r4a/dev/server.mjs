@@ -148,8 +148,8 @@ function rpc([session, object, method, args]) {
     if (scanState.finish && Date.now() >= scanState.finish) {
       scanState.finish = 0;
       scanState.results[args.radio] = r.band === '2g'
-        ? { time: Math.floor(Date.now() / 1000), radio: r.id, band: '2g', error: null, total: 9, recommended: '11', channels: { 1: { count: 3, strongest: -48 }, 6: { count: 4, strongest: -55 }, 7: { count: 1, strongest: -80 }, 9: { count: 1, strongest: -72 } } }
-        : { time: Math.floor(Date.now() / 1000), radio: r.id, band: '5g', error: null, total: 3, recommended: '40', channels: { 36: { count: 2, strongest: -60 }, 44: { count: 1, strongest: -75 }, 100: { count: 1, strongest: -82 } } };
+        ? { time: Math.floor(Date.now() / 1000), radio: r.id, band: '2g', error: null, total: 9, recommended: '11', aps: [{ channel: 1, signal: -48 }, { channel: 1, signal: -66 }, { channel: 1, signal: -74 }, { channel: 6, signal: -55 }, { channel: 6, signal: -62 }, { channel: 6, signal: -70 }, { channel: 6, signal: -85 }, { channel: 7, signal: -80 }, { channel: 9, signal: -72 }], channels: { 1: { count: 3, strongest: -48 }, 6: { count: 4, strongest: -55 }, 7: { count: 1, strongest: -80 }, 9: { count: 1, strongest: -72 } } }
+        : { time: Math.floor(Date.now() / 1000), radio: r.id, band: '5g', error: null, total: 3, recommended: '40', aps: [{ channel: 36, signal: -60 }, { channel: 36, signal: -66 }, { channel: 44, signal: -75 }, { channel: 100, signal: -82 }], channels: { 36: { count: 2, strongest: -60 }, 44: { count: 1, strongest: -75 }, 100: { count: 1, strongest: -82 } } };
     }
     return [0, { running: scanState.finish > 0, result: scanState.results[args.radio] ?? null }];
   }

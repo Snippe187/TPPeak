@@ -160,5 +160,11 @@ label.day input{min-height:0;accent-color:var(--orange)}
 .log{max-height:320px;overflow:auto;white-space:pre-wrap;word-break:break-all;font-size:.8rem;padding:8px;border-radius:8px;background:rgba(0,0,0,.35)}
 /* Lange Adressen und Namen umbrechen, statt die Seite zu verbreitern (Handy) */
 main p,main td,main li,.hint{overflow-wrap:anywhere}
+/* Kanalgrafik */
+.chanmap{margin:8px 0}.chanmap svg{display:block;width:100%;height:auto}
+.cg-rec{fill:rgba(255,211,92,.16)}.cg-grid{stroke:rgba(199,206,223,.14);stroke-width:1}.cg-axis-line{stroke:rgba(199,206,223,.4);stroke-width:1}
+.cg-ap{fill:rgba(255,138,92,.28);stroke:var(--orange);stroke-width:1.5;stroke-linejoin:round}
+.cg-current{stroke:var(--sand);stroke-width:1.5;stroke-dasharray:5 4}
+.cg-label{fill:var(--muted);font-size:11px}.cg-label.on{fill:var(--text);font-weight:700}.cg-star{fill:var(--yellow);font-size:14px}
 /* Kanal-Scan: empfohlene Zeile */
 tr.recommended td{background:rgba(255,211,92,.12);font-weight:600}
