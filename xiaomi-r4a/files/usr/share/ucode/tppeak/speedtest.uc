@@ -17,7 +17,7 @@ export const MAX_DOWN = 100000000, MAX_UP = 20000000;
 // Ergebnis von "ping -c": mittlere Laufzeit in ms (eine Nachkommastelle) oder null
 export function parse_ping(text) {
 	let m = match(text ?? '', /min\/avg\/max[^=]*= ([0-9]+(\.[0-9]+)?)\/([0-9]+(\.[0-9]+)?)\/([0-9]+(\.[0-9]+)?)/);
-	return m ? int(+m[3] * 10 + 0.5) / 10 : null;
+	return m ? int(+m[3] * 10 + 0.5) / 10.0 : null;   // 10.0: ganzzahlig geteilt käme 12 statt 12,3
 };
 
 // kbit/s aus Bytes und Sekunden; null bei unbrauchbarer Zeit
