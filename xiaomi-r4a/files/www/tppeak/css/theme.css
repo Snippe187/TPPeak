@@ -163,7 +163,7 @@ main p,main td,main li,.hint{overflow-wrap:anywhere}
 /* Kanalgrafik */
 .chanmap{margin:8px 0}.chanmap svg{display:block;width:100%;height:auto}
 .cg-rec{fill:rgba(255,211,92,.16)}.cg-grid{stroke:rgba(199,206,223,.14);stroke-width:1}.cg-axis-line{stroke:rgba(199,206,223,.4);stroke-width:1}
-.cg-ap{fill:rgba(255,138,92,.28);stroke:var(--orange);stroke-width:1.5;stroke-linejoin:round}
+.cg-ap{fill-opacity:.2;stroke-opacity:.95;stroke-width:1.5;stroke-linejoin:round}.cg-ap:hover{fill-opacity:.4}
 .cg-current{stroke:var(--sand);stroke-width:1.5;stroke-dasharray:5 4}
 .cg-label{fill:var(--muted);font-size:11px}.cg-label.on{fill:var(--text);font-weight:700}.cg-star{fill:var(--yellow);font-size:14px}
 /* Kanal-Scan: empfohlene Zeile */

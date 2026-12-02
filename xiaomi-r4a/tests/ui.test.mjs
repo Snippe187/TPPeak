@@ -20,7 +20,7 @@ import { peerUrl } from '../files/www/tppeak/js/modules/peers/index.js';
 import { safeReleaseUrl } from '../files/www/tppeak/js/modules/update/index.js';
 import { validHostname } from '../files/www/tppeak/js/modules/system/index.js';
 import { ZONES } from '../files/www/tppeak/js/core/zones.js';
-import { layout as channelLayout, strength, WIDTH, PLOT } from '../files/www/tppeak/js/core/chanmap.js';
+import { layout as channelLayout, strength, WIDTH, PLOT, COLORS } from '../files/www/tppeak/js/core/chanmap.js';
 import { buildMatrix } from '../files/www/tppeak/js/core/qr.js';
 import { inspectBackup } from '../files/www/tppeak/js/core/backupfile.js';
 
@@ -267,4 +267,8 @@ test('Kanalgrafik: Geometrie', () => {
   assert.equal(five.axis.find((a) => a.channel === 100).allowed, false);
   assert.equal(five.current, null);
   assert.equal(channelLayout({ band: '5g', allowed: ['36'], aps: [], recommended: null }).recommended, null);
+  // verschiedene Netze bekommen verschiedene Farben
+  assert.equal(new Set(COLORS).size, COLORS.length);
+  const many = channelLayout({ band: '2g', allowed: ['1', '6', '11'], aps: COLORS.map((_, i) => ({ channel: 1 + i, signal: -50 })), recommended: null });
+  assert.equal(new Set(many.humps.map((x) => x.color)).size, COLORS.length);
 });

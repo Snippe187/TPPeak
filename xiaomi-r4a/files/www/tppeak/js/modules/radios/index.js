@@ -126,10 +126,11 @@ export default {
       const parts = [];
       if (g.recommended) parts.push(svg('rect', { class: 'cg-rec', x: g.recommended.x - g.recommended.half, y: top, width: g.recommended.half * 2, height: PLOT }));
       for (const f of [0.5, 1]) parts.push(svg('line', { class: 'cg-grid', x1: 0, x2: WIDTH, y1: base - f * (PLOT - 10), y2: base - f * (PLOT - 10) }));
-      for (const hump of g.humps) {
+      // Höhere Hügel zuerst, damit schwächere davor sichtbar bleiben
+      for (const hump of [...g.humps].sort((a, b) => b.height - a.height)) {
         const x0 = hump.x - hump.half; const x1 = hump.x + hump.half;
         const y = base - hump.height; const inset = hump.half * 0.45;
-        parts.push(svg('path', { class: 'cg-ap', d: `M${x0},${base} L${x0 + inset},${y} L${x1 - inset},${y} L${x1},${base} Z` },
+        parts.push(svg('path', { class: 'cg-ap', fill: hump.color, stroke: hump.color, d: `M${x0},${base} L${x0 + inset},${y} L${x1 - inset},${y} L${x1},${base} Z` },
           svg('title', {}, t('radios.graph_tip', { channel: hump.channel, signal: hump.signal }))));
       }
       if (g.current) parts.push(svg('line', { class: 'cg-current', x1: g.current.x, x2: g.current.x, y1: top, y2: base }));
