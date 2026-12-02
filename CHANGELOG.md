@@ -37,9 +37,10 @@ Erstes Gerüst, **nie auf einem Handy gestartet**.
 #### Hinzugefügt
 - Suche nach TPPeak-Geräten per mDNS, Nachprüfung jedes Funds bei `tppeak.info`, Adresseingabe von Hand, letztes Gerät merken.
 - Weboberfläche des Geräts in einer WebView; geladen wird nur aus dem Heimnetz (private Adressen und Namen auf `.lan`/`.local`).
+- Untere Navigationsleiste in der Geräteansicht (Übersicht, Geräte, WLAN, Speedtest, Mehr) mit selbst gezeichneten Symbolen; „Mehr“ als gruppiertes Aufklappmenü. Die Weboberfläche blendet in der App ihre eigene Navigation aus.
 - Handy-Oberfläche: Startseite mit Karten, gestaffelten Einblendungen, pulsierendem Suchpunkt, weichen Übergängen und Ladebalken.
 - **Demo-Modus**: komplette Weboberfläche mit erfundenen Daten ohne Gerät und ohne Netz (Mock-Backend aus `xiaomi-r4a/dev/mock-api.mjs`).
-- Deutsch und Englisch, 10 Unit-Tests, Debug-APK (0,9 MB).
+- Deutsch und Englisch, 14 Unit-Tests, Debug-APK (1,0 MB).
 
 #### Bekannte Grenzen
 - Keine signierte Version, keine Veröffentlichung im Play Store, kein iPhone.

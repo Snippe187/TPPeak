@@ -31,6 +31,7 @@ class WebActivity : Activity() {
     private var host: String = ""
     private var demo = false
     private lateinit var bar: ProgressBar
+    private lateinit var navBar: NavBar
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -62,6 +63,8 @@ class WebActivity : Activity() {
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             setSupportMultipleWindows(false)
             javaScriptCanOpenWindowsAutomatically = false
+            // Die Weboberfläche erkennt die App daran und blendet ihre eigene Navigationsleiste aus
+            userAgentString = userAgentString + " TPPeakApp/1"
             @Suppress("DEPRECATION")
             savePassword = false
             @Suppress("DEPRECATION")
@@ -76,6 +79,11 @@ class WebActivity : Activity() {
             }
         }
         web.webViewClient = object : WebViewClient() {
+            // Wechselt die Weboberfläche den Bereich (auch per Hash in der Adresse), folgt die Leiste
+            override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
+                navBar.select(Nav.routeOf(url))
+            }
+
             override fun onPageFinished(view: WebView, url: String?) {
                 view.animate().alpha(1f).setDuration(320).start()
             }
@@ -119,6 +127,9 @@ class WebActivity : Activity() {
             })
         }
         column.addView(web, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+        navBar = NavBar(this) { route -> Nav.script(route)?.let { web.evaluateJavascript(it, null) } }
+        column.addView(navBar, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        window.navigationBarColor = Ui.BG2
         val frame = FrameLayout(this)
         frame.addView(column, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         frame.addView(bar, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, Ui.dp(this, 3)).apply { topMargin = if (demo) Ui.dp(this@WebActivity, 38) else 0 })

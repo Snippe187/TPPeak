@@ -22,4 +22,27 @@
     <string name="nearby">Im Heimnetz</string>
     <string name="last_device_hint">Zum erneuten Öffnen antippen</string>
     <string name="enter_address">Adresse von Hand eingeben</string>
+    <string name="nav_home">Übersicht</string>
+    <string name="nav_devices">Geräte</string>
+    <string name="nav_radios">WLAN</string>
+    <string name="nav_speedtest">Speedtest</string>
+    <string name="nav_more">Mehr</string>
+    <string name="nav_guest">Gastnetz</string>
+    <string name="nav_leases">Feste IPs</string>
+    <string name="nav_netmap">Netzwerkkarte</string>
+    <string name="nav_mesh">Mesh und Roaming</string>
+    <string name="nav_qos">Priorisierung</string>
+    <string name="nav_security">Sicherheit</string>
+    <string name="nav_adblock">Werbeblocker</string>
+    <string name="nav_parental">Kindersicherung</string>
+    <string name="nav_wireguard">Fernzugriff (WireGuard)</string>
+    <string name="nav_schedules">Zeitpläne</string>
+    <string name="nav_backup">Sicherung</string>
+    <string name="nav_peers">TPPeak-Geräte</string>
+    <string name="nav_update">Updates</string>
+    <string name="nav_system">System</string>
+    <string name="group_network">Netzwerk</string>
+    <string name="group_protect">Schutz</string>
+    <string name="group_tools">Werkzeuge</string>
+    <string name="group_tppeak">TPPeak</string>
 </resources>

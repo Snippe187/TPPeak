@@ -7,6 +7,9 @@ import modules from './modules/registry.js';
 import wizard from './setup/wizard.js';
 import windows from './i18n/windows.js';
 
+// In der Android-App (Benutzerkennung enthält TPPeakApp) übernimmt deren untere Leiste die Navigation.
+if (/TPPeakApp/.test(navigator.userAgent)) document.documentElement.classList.add('in-app');
+
 register('core', core);
 register('setup', wizard.strings);
 register('windows', windows);

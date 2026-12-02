@@ -13,7 +13,7 @@ Oberfläche nicht: Sie zeigt dieselbe Weboberfläche des Geräts in einer WebVie
 | Zielgeräte | TPPeak-Geräte im selben WLAN, aktuell [`xiaomi-r4a/`](../xiaomi-r4a/README.md) |
 | Paketname | `io.github.snippe187.tppeak` |
 | Version dieses Ordners | siehe [`VERSION`](VERSION), Änderungen im [CHANGELOG](../CHANGELOG.md) |
-| Größe | Debug-APK etwa 0,97 MB (mit Demo-Oberfläche) |
+| Größe | Debug-APK etwa 0,98 MB (mit Demo-Oberfläche) |
 
 ## Status (2026-12-02)
 **Gebaut, aber noch nie auf einem Handy gestartet.**
@@ -21,7 +21,7 @@ Oberfläche nicht: Sie zeigt dieselbe Weboberfläche des Geräts in einer WebVie
 | Was | Ergebnis |
 |---|---|
 | Bau (Debug-APK) auf dem Entwicklungs-PC | gelingt |
-| Unit-Tests (Adressprüfung, Prüfung der Geräteantwort, Link-Regeln, Demo-Pfade) | 10 Tests grün |
+| Unit-Tests (Adressprüfung, Prüfung der Geräteantwort, Link-Regeln, Demo-Pfade, Bereiche der Leiste) | 14 Tests grün |
 | Demo-Ablauf (Oberfläche mit Mock-Backend, Anmeldung, Geräteliste) in einem Desktop-Browser | läuft |
 | Demo in der echten WebView des Handys | **nicht getestet** (der Emulator läuft auf diesem PC ohne Hardware-Beschleunigung nicht) |
 | Start auf einem echten Handy, mDNS-Suche, Anzeige der Oberfläche | **nicht getestet** |
@@ -37,7 +37,8 @@ Oberfläche nicht: Sie zeigt dieselbe Weboberfläche des Geräts in einer WebVie
 | 5 | Letztes Gerät merken und direkt öffnen | – | – | gespeichert wird nur die Adresse |
 | 6 | Deutsch und Englisch | – | – | folgt der Handy-Sprache |
 | 7 | **Handy-Oberfläche der App**: Karten mit gestaffelter Einblendung, pulsierender Suchpunkt, weiche Übergänge, Ladebalken, Tipp-Rückmeldung (Schrumpfen, Vibration) | – | – | ohne Fremdbibliothek (nur Android-Animationen); respektiert die Systemeinstellung für Animationen |
-| 8 | **Demo-Modus**: die Oberfläche läuft mit erfundenen Daten, ohne Gerät und ohne Netz | ja | – | Knopf „Demo ansehen“ auf der Startseite; gelbes Band „Demo-Modus“ |
+| 8 | **Untere Navigationsleiste** in der Geräteansicht (auch in der Demo): Übersicht, Geräte, WLAN, Speedtest und „Mehr“ (Aufklappmenü mit den übrigen 14 Bereichen, gruppiert); selbst gezeichnete Symbole, Kapsel und Farbwechsel beim Wählen; folgt der Seite, wenn diese den Bereich wechselt | ja (Routen) | – | die Navigation der Weboberfläche wird in der App ausgeblendet (Erkennung über die Benutzerkennung `TPPeakApp`) |
+| 9 | **Demo-Modus**: die Oberfläche läuft mit erfundenen Daten, ohne Gerät und ohne Netz | ja | – | Knopf „Demo ansehen“ auf der Startseite; gelbes Band „Demo-Modus“ |
 
 ## Demo-Modus
 Der Knopf „Demo ansehen“ öffnet die komplette Weboberfläche des Xiaomi-Geräts **mit erfundenen Daten**, ganz ohne Gerät. Die Oberfläche und das

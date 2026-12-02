@@ -280,3 +280,11 @@ test('Bewegung: Animationen respektieren "weniger Bewegung", Navigation ist auf 
   assert.match(css, /@media\(max-width:760px\)\{\s*nav\{position:sticky/);
   assert.match(css, /min-height:44px/); // Tippflächen auf dem Handy
 });
+
+test('Android-App: Seite blendet ihre Navigation aus, wenn die App sie lädt', () => {
+  const css = readFileSync(fileURLToPath(new URL('../files/www/tppeak/css/theme.css', import.meta.url)), 'utf8');
+  const app = readFileSync(fileURLToPath(new URL('../files/www/tppeak/js/app.js', import.meta.url)), 'utf8');
+  assert.match(css, /\.in-app nav\{display:none\}/);
+  assert.match(app, /TPPeakApp/);
+  assert.match(app, /classList\.add\('in-app'\)/);
+});
