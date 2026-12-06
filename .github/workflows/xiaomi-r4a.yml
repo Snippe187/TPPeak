@@ -109,6 +109,11 @@ jobs:
           mkdir -p "$HOME/pystub"
           printf '%s\n' '#!/bin/sh' 'case "$1" in -V|--version) echo "Python 2.7.18" >&2; echo "Python 2.7.18"; exit 0;; esac' 'exec python3 "$@"' > "$HOME/pystub/python"
           chmod +x "$HOME/pystub/python"
+      # Paketquellen ebenfalls aus dem Archiv (downloads.openwrt.org ist für 19.07 unzuverlässig)
+      - name: Paketquellen auf das Archiv umstellen
+        run: |
+          sed -i 's|downloads.openwrt.org|archive.openwrt.org|' ib/repositories.conf
+          cat ib/repositories.conf
       - name: Profile des ImageBuilders (Diagnose)
         run: PATH="$HOME/pystub:$PATH" make -C ib info | grep -i -E -A2 "wa850|^Available Profiles" || true
       - name: Image bauen
