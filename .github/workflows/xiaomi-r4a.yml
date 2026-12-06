@@ -113,3 +113,14 @@ jobs:
         run: PATH="$HOME/pystub:$PATH" make -C ib info | grep -i -E -A2 "wa850|^Available Profiles" || true
       - name: Image bauen
         run: PATH="$HOME/pystub:$PATH" IMAGEBUILDER="$PWD/ib" sh tp-link-wa850re/build/build.sh
+      # UNGETESTET: nur zum Flashen durch den Eigentümer, 7 Tage Aufbewahrung.
+      - name: Images als Artifact bereitstellen
+        uses: actions/upload-artifact@v4
+        with:
+          name: tplink-wa850re-v1-ungetestet
+          path: |
+            ib/bin/targets/ath79/tiny/*tl-wa850re-v1*factory.bin
+            ib/bin/targets/ath79/tiny/*tl-wa850re-v1*sysupgrade.bin
+            ib/bin/targets/ath79/tiny/sha256sums
+          retention-days: 7
+          if-no-files-found: error
