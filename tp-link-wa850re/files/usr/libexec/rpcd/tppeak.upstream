@@ -1,0 +1,52 @@
+#!/bin/sh
+# rpcd-Exec-Plugin: Objekt "tppeak.upstream" – WLAN-Netze in der Umgebung für die Wahl des Haupt-WLANs.
+# NOCH NIE AUF EINEM GERÄT AUSGEFÜHRT. Braucht rpcd-mod-iwinfo (ubus-Objekt iwinfo).
+. /usr/share/libubox/jshn.sh
+TAB=$(printf '\t')
+case "$1" in
+list) echo '{"scan":{},"scan_admin":{}}' ;;
+call)
+	case "$2" in
+	scan) [ "$(uci -q get tppeak.main.configured)" = 1 ] && { echo '{"error":"configured"}'; exit 0; } ;;
+	scan_admin) ;;
+	*) echo '{"error":"unknown_method"}'; exit 0 ;;
+	esac
+	dev=$(ubus call iwinfo devices 2>/dev/null | jsonfilter -e '@.devices[0]')
+	[ -n "$dev" ] || { echo '{"error":"no_interface"}'; exit 0; }
+	raw=$(ubus call iwinfo scan "{\"device\":\"$dev\"}" 2>/dev/null) || { echo '{"error":"scan_failed"}'; exit 0; }
+	tmp=/tmp/tppeak-scan.$$
+	: > "$tmp"
+	json_load "$raw" && json_select results >/dev/null && {
+		json_get_keys keys
+		for k in $keys; do
+			json_select "$k"
+			ssid= bssid= channel= signal=
+			json_get_var ssid ssid; json_get_var bssid bssid; json_get_var channel channel; json_get_var signal signal
+			enabled=0
+			json_select encryption >/dev/null && { json_get_var enabled enabled; json_select ..; }
+			json_select ..
+			# Versteckte Netze (leerer Name) und Namen mit Steuerzeichen/Tabulator auslassen
+			[ -n "$ssid" ] || continue
+			printf '%s' "$ssid" | grep -q '[[:cntrl:]]' && continue
+			printf '%s\t%s\t%s\t%s\t%s\n' "$signal" "$ssid" "$bssid" "${channel:-0}" "${enabled:-0}" >> "$tmp"
+		done
+	}
+	json_init
+	json_add_array networks
+	seen=
+	# stärkstes Signal zuerst; je Name nur einmal
+	sort -t "$TAB" -k1,1nr "$tmp" > "$tmp.s"
+	while IFS="$TAB" read -r g s b c e; do
+		case "$seen" in *"|$s|"*) continue;; esac
+		seen="$seen|$s|"
+		json_add_object ""
+		json_add_string ssid "$s"; json_add_string bssid "$b"
+		json_add_int channel "$c"; json_add_int signal "$g"
+		[ "$e" = 1 ] && json_add_boolean encrypted 1 || json_add_boolean encrypted 0
+		json_close_object
+	done < "$tmp.s"
+	rm -f "$tmp" "$tmp.s"
+	json_close_array
+	json_dump
+	;;
+esac

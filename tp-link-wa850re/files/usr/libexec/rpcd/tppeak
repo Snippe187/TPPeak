@@ -1,0 +1,84 @@
+#!/bin/sh
+# rpcd-Exec-Plugin (OpenWrt 19.07): Objekt "tppeak". NOCH NIE AUF EINEM GERÄT AUSGEFÜHRT.
+# Aufruf durch rpcd: "list" oder "call <methode>" (Argumente als JSON auf stdin).
+. /usr/share/libubox/jshn.sh
+. /usr/lib/tppeak/netmode.sh
+
+version() { cat /usr/share/tppeak/VERSION 2>/dev/null || echo unknown; }
+fail() { json_init; json_add_string error "$1"; json_dump; }
+okay() { json_init; json_add_boolean ok 1; json_dump; }
+configured() { [ "$(uci -q get tppeak.main.configured)" = 1 ]; }
+cur_mode() { uci -q get tppeak.main.mode || echo ap; }
+
+# Altes Admin-Passwort prüfen: Hash aus /etc/shadow gegen das eingegebene Passwort (openssl fehlt, daher busybox mkpasswd).
+check_old() {
+	hash=$(awk -F: '$1=="root"{print $2}' /etc/shadow)
+	[ -n "$hash" ] || return 1
+	salt=${hash%\$*}
+	[ "$(mkpasswd -m md5 -S "${salt##*\$}" "$1" 2>/dev/null)" = "$hash" ]
+}
+set_pw() { printf '%s\n%s\n' "$1" "$1" | passwd root >/dev/null 2>&1; }
+
+case "$1" in
+list)
+	echo '{"info":{},"set_mode":{"mode":"str","upstream_ssid":"str","upstream_key":"str"},"setup_apply":{"mode":"str"},"set_admin_password":{"old":"str","new":"str"}}'
+	;;
+call)
+	read -r input
+	[ -n "$input" ] || input='{}'
+	json_load "$input" 2>/dev/null
+	case "$2" in
+	info)
+		json_init
+		json_add_string product TPPeak
+		json_add_string device tl-wa850re
+		json_add_string version "$(version)"
+		configured && json_add_boolean configured 1 || json_add_boolean configured 0
+		json_add_string mode "$(cur_mode)"
+		json_dump
+		;;
+	set_admin_password)
+		json_get_var old old; json_get_var new new
+		tp_valid_admin_pw "$new" || { fail invalid; exit 0; }
+		check_old "$old" || { fail auth; exit 0; }
+		set_pw "$new" && okay || fail failed
+		;;
+	set_mode)
+		json_get_var mode mode; json_get_var up_ssid upstream_ssid; json_get_var up_key upstream_key
+		case "$mode" in ap|repeater) ;; *) fail invalid; exit 0;; esac
+		configured || { fail invalid; exit 0; }
+		if [ "$mode" = repeater ]; then
+			# Ohne neue Angaben nur erlaubt, wenn schon Repeater (dann bleibt das alte Haupt-WLAN)
+			if [ -z "$up_ssid" ] && [ "$(cur_mode)" = repeater ]; then
+				up_ssid=$(uci -q get wireless.tppeak_sta.ssid); up_key=$(uci -q get wireless.tppeak_sta.key)
+			fi
+			tp_valid_ssid "$up_ssid" && tp_valid_key "$up_key" || { fail invalid; exit 0; }
+		fi
+		ap_ssid=$(uci -q get wireless.tppeak_ap.ssid); ap_key=$(uci -q get wireless.tppeak_ap.key)
+		[ -n "$ap_ssid" ] && [ -n "$ap_key" ] || { fail invalid; exit 0; }
+		tp_write_mode "$mode" "$ap_ssid" "$ap_key" "$up_ssid" "$up_key" "" || { fail failed; exit 0; }
+		uci -q commit wireless; uci -q commit network; uci -q commit dhcp; uci -q commit tppeak
+		okay; tp_apply_later
+		;;
+	setup_apply)
+		configured && { fail invalid; exit 0; }
+		for v in mode hostname country zone ssid wifi_key upstream_ssid upstream_key admin_password; do json_get_var "$v" "$v"; done
+		case "$mode" in ap|repeater) ;; *) fail invalid; exit 0;; esac
+		tp_valid_hostname "$hostname" && tp_valid_country "$country" && tp_valid_ssid "$ssid" && tp_valid_key "$wifi_key" \
+			&& tp_valid_admin_pw "$admin_password" && tz=$(tp_tz "$zone") || { fail invalid; exit 0; }
+		if [ "$mode" = repeater ]; then
+			tp_valid_ssid "$upstream_ssid" && tp_valid_key "$upstream_key" || { fail invalid; exit 0; }
+		fi
+		tp_write_mode "$mode" "$ssid" "$wifi_key" "$upstream_ssid" "$upstream_key" "$country" || { fail failed; exit 0; }
+		uci -q set system.@system[0].hostname="$hostname"
+		uci -q set system.@system[0].zonename="$zone"
+		uci -q set system.@system[0].timezone="$tz"
+		uci -q set tppeak.main.configured=1
+		uci -q commit system; uci -q commit wireless; uci -q commit network; uci -q commit dhcp; uci -q commit tppeak
+		set_pw "$admin_password" || { fail failed; exit 0; }
+		okay; tp_apply_later
+		;;
+	*) fail unknown_method ;;
+	esac
+	;;
+esac

@@ -1,0 +1,21 @@
+#!/bin/sh
+# Läuft einmal beim ersten Start: Weboberfläche auf TPPeak umstellen und offenes Setup-WLAN bereitstellen.
+# NOCH NIE AUF EINEM GERÄT AUSGEFÜHRT. Ob die WLAN-Grundkonfiguration an dieser Stelle schon existiert, ist ungeprüft.
+[ -e /etc/config/wireless ] || wifi config
+uci -q batch <<EOT
+set uhttpd.main.home='/www/tppeak'
+set uhttpd.main.rfc1918_filter='1'
+commit uhttpd
+set network.lan.proto='static'
+set network.lan.ipaddr='192.168.1.250'
+set network.lan.netmask='255.255.255.0'
+commit network
+set wireless.radio0.disabled='0'
+set wireless.default_radio0.mode='ap'
+set wireless.default_radio0.network='lan'
+set wireless.default_radio0.ssid='TPPeak-Setup'
+set wireless.default_radio0.encryption='none'
+delete wireless.default_radio0.disabled
+commit wireless
+EOT
+exit 0

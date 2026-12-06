@@ -3,6 +3,12 @@
 Alle nennenswerten Änderungen, nach Gerät getrennt. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 Versionen nach [SemVer](https://semver.org/lang/de/). Datumsangaben JJJJ-MM-TT.
 
+## TP-Link TL-WA850RE (`tp-link-wa850re/`)
+
+### [Unveröffentlicht]
+- 2026-12-05: Oberfläche aus dem Xiaomi-Stand angepasst (Access Point und Repeater, nur 2,4 GHz), Mock-Backend und Tests.
+  **Kein Geräte-Backend, kein Image, nicht auf Hardware getestet.** Weggefallene Funktionen: siehe Geräte-README.
+
 ## Xiaomi Mi Router 4A Gigabit (`xiaomi-r4a/`)
 
 ### [Unveröffentlicht]

@@ -17,7 +17,7 @@ LuCI auskommt und in wenige Megabyte Flash passt.
 | Gerät | Ordner | Hardware | Stand | Version | Zuletzt geprüft |
 |---|---|---|---|---|---|
 | **Xiaomi Mi Router 4A Gigabit** | [`xiaomi-r4a/`](xiaomi-r4a/README.md) | MT7621, 128 MB RAM, 16 MB Flash, 2,4 + 5 GHz | alle 19 Funktionen gebaut; Container-Tests grün; Image baut; **nicht auf Hardware getestet** | 0.1.0 | 2026-12-02 (CI) |
-| **TP-Link TL-WA850RE** (Repeater) | [`tp-link-wa850re/`](tp-link-wa850re/README.md) | Daten folgen mit dem Quellen-Import | Platzhalter; Quellen des Vorprojekts fehlen noch | – | – |
+| **TP-Link TL-WA850RE** (Repeater) | [`tp-link-wa850re/`](tp-link-wa850re/README.md) | 4 MB Flash, 32 MB RAM, nur 2,4 GHz (laut Wiki-Suche; Version offen) | nur Oberfläche mit simuliertem Backend; **kein Geräte-Backend, kein Image** | 0.1.0 | 2026-12-05 (lokal) |
 | **TPPeak-Android-App** (Begleiter für Handys) | [`tppeak-android/`](tppeak-android/README.md) | Android 7.0+, Kotlin, 1,0 MB | gebaut (Debug-APK) mit Demo-Modus und Navigationsleiste, 14 Unit-Tests grün; **nie auf einem Handy gestartet** | 0.1.0 | 2026-12-02 (lokal) |
 | FRITZ!Box 6430 Cable | – | – | geplant, erst nach dem Xiaomi am echten Gerät; noch kein Ordner | – | – |
 

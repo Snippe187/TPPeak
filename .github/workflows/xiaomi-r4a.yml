@@ -22,6 +22,8 @@ jobs:
           node-version: 24
       - run: node --test tests/ui.test.mjs
         working-directory: xiaomi-r4a
+      - run: node --test tests/ui.test.mjs tests/backend.test.mjs
+        working-directory: tp-link-wa850re
 
   docs:
     name: Dokumentation
@@ -70,3 +72,35 @@ jobs:
           docker run --rm --user 0:0 -e PROFILE=xiaomi_mi-router-4a-gigabit \
             -v "$PWD/xiaomi-r4a:/src:ro" -v "$PWD/out:/out" \
             ghcr.io/openwrt/imagebuilder:ramips-mt7621-v25.12.6 /bin/sh /src/nas/build/run-build.sh
+
+  # TL-WA850RE: die rpcd-Plugins wirklich in OpenWrt 19.07 ausführen (uci, jshn, passwd).
+  tplink-backend:
+    name: TP-Link Backend in OpenWrt 19.07
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: >
+          docker run --rm -v "$PWD/tp-link-wa850re:/src:ro"
+          openwrt/rootfs:x86-64-19.07.10 /bin/sh /src/tests/openwrt-smoke.sh
+
+  # TL-WA850RE: Image mit dem offiziellen ImageBuilder 19.07.10 bauen und gegen die Flash-Grenze messen.
+  # Das Image wird bewusst NICHT hochgeladen (nichts davon ist am Gerät getestet).
+  tplink-image:
+    name: TP-Link Image bauen (v1)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - name: ImageBuilder laden und prüfen
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential gawk unzip python3 wget xz-utils zstd file libncurses-dev
+          base=https://downloads.openwrt.org/releases/19.07.10/targets/ath79/tiny
+          name=openwrt-imagebuilder-19.07.10-ath79-tiny.Linux-x86_64.tar.xz
+          curl -fsSL --retry 5 --retry-delay 10 -o "$name" "$base/$name"
+          curl -fsSL --retry 5 --retry-delay 10 -o sha256sums "$base/sha256sums"
+          grep " \*\?$name\$" sha256sums | sha256sum -c -
+          mkdir ib && tar -xJf "$name" -C ib --strip-components=1
+      - name: Image bauen
+        run: IMAGEBUILDER="$PWD/ib" sh tp-link-wa850re/build/build.sh

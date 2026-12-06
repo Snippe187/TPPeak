@@ -1,0 +1,46 @@
+{
+	"unauthenticated": {
+		"description": "TPPeak: Basisinfo; Einrichtung und WLAN-Suche nur solange das Geraet noch nicht eingerichtet ist (das Backend lehnt sonst ab)",
+		"read": {
+			"ubus": {
+				"tppeak": [
+					"info"
+				],
+				"tppeak.upstream": [
+					"scan"
+				]
+			}
+		},
+		"write": {
+			"ubus": {
+				"tppeak": [
+					"setup_apply"
+				]
+			}
+		}
+	},
+	"tppeak": {
+		"description": "TPPeak Verwaltung",
+		"read": {
+			"ubus": {
+				"tppeak": [
+					"info"
+				],
+				"tppeak.status": [
+					"get"
+				],
+				"tppeak.upstream": [
+					"scan_admin"
+				]
+			}
+		},
+		"write": {
+			"ubus": {
+				"tppeak": [
+					"set_mode",
+					"set_admin_password"
+				]
+			}
+		}
+	}
+}

@@ -1,0 +1,19 @@
+# Zusätzlich (+) oder entfernt (-) gegenüber dem Standardumfang des Profils tplink_tl-wa850re-v1 (OpenWrt 19.07.10).
+# Grenze: 3 997 696 Bytes. Jede Änderung hier mit dem ImageBuilder messen (docs/FLASH-LAYOUT.md).
+# Das Backend braucht nur Shell, jshn (in libubox) und rpcd-Exec-Plugins; kein ucode, kein Lua.
+uhttpd
+uhttpd-mod-ubus
+rpcd
+# Standard-LuCI und Zusatzfunktionen raus (Platz)
+-luci
+-ppp
+-ppp-mod-pppoe
+-ip6tables
+-odhcp6c
+-odhcpd-ipv6only
+# WPA: für Repeater (sta + ap) wird wpad nötig; Basisvariante ist die kleinste, die das kann
+-wpad-mini
+wpad-basic
+# Repeater: relayd (Pseudo-Bridge für Station + AP auf einem Funkmodul) und WLAN-Scan für die Wahl des Haupt-WLANs
+relayd
+rpcd-mod-iwinfo
