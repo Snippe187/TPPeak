@@ -16,7 +16,8 @@ cp "$here/VERSION" "$stage/usr/share/tppeak/VERSION"
 chmod 755 "$stage/etc/uci-defaults/90-tppeak" "$stage"/usr/libexec/rpcd/tppeak*
 
 packages=$(grep -v '^#' "$here/build/packages.txt" | tr '\n' ' ')
-make -C "$IMAGEBUILDER" image PROFILE="$PROFILE" PACKAGES="$packages" FILES="$stage"
+# FORCE=1: der 19.07-ImageBuilder verlangt Python 2 (nur für Host-Prüfung, nicht für dieses Image); auf aktuellen Systemen nicht installierbar
+make -C "$IMAGEBUILDER" FORCE=1 image PROFILE="$PROFILE" PACKAGES="$packages" FILES="$stage"
 
 for f in "$IMAGEBUILDER"/bin/targets/ath79/tiny/*sysupgrade.bin; do
 	size=$(wc -c < "$f")

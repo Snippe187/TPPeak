@@ -20,10 +20,13 @@ add system system
 EOT
 uci commit
 # rpcd prüft das alte Passwort (Anmeldung), daher ubusd und rpcd starten
-ubusd >/dev/null 2>&1 &
+mkdir -p /var/run
+ubusd >/tmp/ubusd.log 2>&1 &
 sleep 1
-rpcd >/dev/null 2>&1 &
+rpcd >/tmp/rpcd.log 2>&1 &
 sleep 1
+echo "Diagnose: $(command -v ubusd rpcd | tr '
+' ' ')"; ubus list session 2>&1 | head -3; cat /tmp/ubusd.log /tmp/rpcd.log 2>/dev/null | head -5
 call() { printf '%s' "$2" | /usr/libexec/rpcd/"$1" call "$3"; }
 
 check "info: Gerät und Version" 'call tppeak "{}" info | grep -q "\"device\": \"tl-wa850re\"" && call tppeak "{}" info | grep -q "\"configured\": false"'
