@@ -103,7 +103,13 @@ jobs:
           curl -fsSL --retry 5 --retry-delay 10 -o sha256sums "$base/sha256sums"
           grep " \*\?$name\$" sha256sums | sha256sum -c -
           mkdir ib && tar -xJf "$name" -C ib --strip-components=1
+      # Der 19.07-ImageBuilder prüft nur, ob `python` Version 2 meldet; für dieses Image wird Python nicht gebraucht.
+      - name: Python-2-Attrappe für die Host-Prüfung
+        run: |
+          mkdir -p "$HOME/pystub"
+          printf '%s\n' '#!/bin/sh' '[ "$1" = "--version" ] && { echo "Python 2.7.18" >&2; exit 0; }' 'exec python3 "$@"' > "$HOME/pystub/python"
+          chmod +x "$HOME/pystub/python"
       - name: Profile des ImageBuilders (Diagnose)
-        run: make -C ib info | grep -i -E -A2 "wa850|^Available Profiles" || true
+        run: PATH="$HOME/pystub:$PATH" make -C ib info | grep -i -E -A2 "wa850|^Available Profiles" || true
       - name: Image bauen
-        run: IMAGEBUILDER="$PWD/ib" sh tp-link-wa850re/build/build.sh
+        run: PATH="$HOME/pystub:$PATH" IMAGEBUILDER="$PWD/ib" sh tp-link-wa850re/build/build.sh
