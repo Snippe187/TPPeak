@@ -96,11 +96,14 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential gawk unzip python3 wget xz-utils zstd file libncurses-dev
-          base=https://downloads.openwrt.org/releases/19.07.10/targets/ath79/tiny
+          # Alte Releases liegen nur noch im Archiv (downloads.openwrt.org liefert für 19.07 den Status 503)
+          base=https://archive.openwrt.org/releases/19.07.10/targets/ath79/tiny
           name=openwrt-imagebuilder-19.07.10-ath79-tiny.Linux-x86_64.tar.xz
           curl -fsSL --retry 5 --retry-delay 10 -o "$name" "$base/$name"
           curl -fsSL --retry 5 --retry-delay 10 -o sha256sums "$base/sha256sums"
           grep " \*\?$name\$" sha256sums | sha256sum -c -
           mkdir ib && tar -xJf "$name" -C ib --strip-components=1
+      - name: Profile des ImageBuilders (Diagnose)
+        run: make -C ib info | grep -i -E -A2 "wa850|^Available Profiles" || true
       - name: Image bauen
         run: IMAGEBUILDER="$PWD/ib" sh tp-link-wa850re/build/build.sh

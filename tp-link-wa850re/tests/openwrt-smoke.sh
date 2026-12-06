@@ -19,6 +19,11 @@ set dhcp.lan=dhcp
 add system system
 EOT
 uci commit
+# rpcd prüft das alte Passwort (Anmeldung), daher ubusd und rpcd starten
+ubusd >/dev/null 2>&1 &
+sleep 1
+rpcd >/dev/null 2>&1 &
+sleep 1
 call() { printf '%s' "$2" | /usr/libexec/rpcd/"$1" call "$3"; }
 
 check "info: Gerät und Version" 'call tppeak "{}" info | grep -q "\"device\": \"tl-wa850re\"" && call tppeak "{}" info | grep -q "\"configured\": false"'

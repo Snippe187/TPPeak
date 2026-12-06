@@ -10,12 +10,10 @@ okay() { json_init; json_add_boolean ok 1; json_dump; }
 configured() { [ "$(uci -q get tppeak.main.configured)" = 1 ]; }
 cur_mode() { uci -q get tppeak.main.mode || echo ap; }
 
-# Altes Admin-Passwort prüfen: Hash aus /etc/shadow gegen das eingegebene Passwort (openssl fehlt, daher busybox mkpasswd).
+# Altes Admin-Passwort prüfen: rpcd selbst anmelden lassen (kein eigener Hash-Vergleich). Setzt voraus, dass rpcd läuft.
 check_old() {
-	hash=$(awk -F: '$1=="root"{print $2}' /etc/shadow)
-	[ -n "$hash" ] || return 1
-	salt=${hash%\$*}
-	[ "$(mkpasswd -m md5 -S "${salt##*\$}" "$1" 2>/dev/null)" = "$hash" ]
+	json_init; json_add_string username root; json_add_string password "$1"; json_add_int timeout 5
+	ubus call session login "$(json_dump)" >/dev/null 2>&1
 }
 set_pw() { printf '%s\n%s\n' "$1" "$1" | passwd root >/dev/null 2>&1; }
 
