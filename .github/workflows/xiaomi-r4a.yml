@@ -107,7 +107,7 @@ jobs:
       - name: Python-2-Attrappe für die Host-Prüfung
         run: |
           mkdir -p "$HOME/pystub"
-          printf '%s\n' '#!/bin/sh' '[ "$1" = "--version" ] && { echo "Python 2.7.18" >&2; exit 0; }' 'exec python3 "$@"' > "$HOME/pystub/python"
+          printf '%s\n' '#!/bin/sh' 'case "$1" in -V|--version) echo "Python 2.7.18" >&2; echo "Python 2.7.18"; exit 0;; esac' 'exec python3 "$@"' > "$HOME/pystub/python"
           chmod +x "$HOME/pystub/python"
       - name: Profile des ImageBuilders (Diagnose)
         run: PATH="$HOME/pystub:$PATH" make -C ib info | grep -i -E -A2 "wa850|^Available Profiles" || true
